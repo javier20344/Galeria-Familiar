@@ -1,0 +1,221 @@
+/* =====================================================
+   REGALO DE LA PRIMERA VEZ · módulo aparte
+   Flujo: regalo que se abre → "De tu amigo secreto" →
+   crear contraseña → clave de recuperación → galería.
+   Solo se ve una vez por dispositivo.
+
+   PARA DESACTIVARLO cuando los papás ya lo hayan visto:
+   en index.html borra o comenta la línea
+       <script src="js/regalo.js"></script>
+   y sube el cambio a GitHub. Nada más depende de este archivo.
+
+   PROTOTIPO: la contraseña no se guarda ni se valida (el
+   cifrado real viene al final, ver js/seguridad.js).
+   ===================================================== */
+(function () {
+  "use strict";
+
+  const COLORES_CONFETI = ["#8fa58a", "#efd59a", "#e3bba6", "#f7f0e3", "#c9b48f"];
+
+  function leer(clave) {
+    try { return localStorage.getItem(clave); } catch (e) { return null; }
+  }
+  function guardar(clave, valor) {
+    try { localStorage.setItem(clave, valor); } catch (e) { /* sin memoria: no pasa nada */ }
+  }
+
+  function plantilla() {
+    return `
+      <div class="paso paso-caja">
+        <button type="button" class="caja-btn" aria-label="Toca para abrir el regalo">
+          <div class="brillo"></div>
+          <svg class="caja" viewBox="0 0 200 200" aria-hidden="true">
+            <ellipse cx="100" cy="186" rx="62" ry="8" fill="#000" opacity=".18"/>
+            <rect x="40" y="92" width="120" height="88" rx="8" fill="#8fa58a"/>
+            <rect class="interior" x="44" y="92" width="112" height="10"/>
+            <rect x="92" y="92" width="16" height="88" fill="#efd59a"/>
+            <g class="tapa">
+              <rect x="32" y="64" width="136" height="34" rx="8" fill="#a3b79e"/>
+              <rect x="92" y="64" width="16" height="34" fill="#efd59a"/>
+              <ellipse cx="84" cy="56" rx="16" ry="10" transform="rotate(-24 84 56)" fill="#efd59a"/>
+              <ellipse cx="116" cy="56" rx="16" ry="10" transform="rotate(24 116 56)" fill="#efd59a"/>
+              <circle cx="100" cy="60" r="7" fill="#e3c57e"/>
+            </g>
+          </svg>
+          <div class="confeti"></div>
+        </button>
+
+        <div class="textos">
+          <p class="toca">Toca para abrir</p>
+          <p class="mensaje">De tu amigo secreto</p>
+        </div>
+
+        <button type="button" class="btn btn-accent continuar">Continuar</button>
+      </div>
+
+      <form class="paso paso-clave tarjeta" novalidate autocomplete="off">
+        <h2>Crea tu contraseña</h2>
+        <p class="muted">Con ella entrarás a la galería.</p>
+
+        <div class="field-pass">
+          <input id="rgPass" type="password" placeholder="Contraseña" autocomplete="new-password" aria-label="Contraseña">
+          <button type="button" class="icon-btn" data-ver aria-label="Mostrar u ocultar contraseña">
+            <svg class="ico"><use href="#i-eye"/></svg>
+          </button>
+        </div>
+        <div class="field-pass">
+          <input id="rgPass2" type="password" placeholder="Repite la contraseña" autocomplete="new-password" aria-label="Repite la contraseña">
+        </div>
+
+        <ul class="reglas" aria-live="polite"></ul>
+
+        <button type="submit" class="btn btn-accent" disabled>Continuar</button>
+      </form>
+
+      <div class="paso paso-recuperacion tarjeta">
+        <h2>Tu clave de recuperación</h2>
+        <p class="muted">Si algún día olvidas tu contraseña, esta clave permite recuperar el acceso. Guárdala en un lugar seguro: solo se muestra una vez.</p>
+
+        <p class="codigo" data-codigo></p>
+
+        <div class="fila">
+          <button type="button" class="btn-suave" data-copiar>Copiar</button>
+          <button type="button" class="btn-suave" data-descargar>Descargar</button>
+        </div>
+
+        <label class="chk"><input type="checkbox" data-guardada> Ya guardé mi clave de recuperación</label>
+        <p class="tiny muted">También puedes compartir una copia con tu amigo secreto.</p>
+
+        <button type="button" class="btn btn-accent" data-entrar disabled>Entrar a la galería</button>
+      </div>`;
+  }
+
+  const Regalo = {
+    /** ¿Este dispositivo todavía no ha visto el regalo? */
+    debeMostrarse() {
+      return leer("regalo") !== "1";
+    },
+
+    /** Muestra el regalo y llama a alTerminar() cuando se debe abrir la galería. */
+    iniciar(alTerminar) {
+      const raiz = document.createElement("section");
+      raiz.className = "regalo";
+      raiz.dataset.paso = "caja";
+      raiz.setAttribute("aria-label", "Regalo");
+      raiz.innerHTML = plantilla();
+      document.body.appendChild(raiz);
+
+      const S = window.Seguridad;
+      const q = (sel) => raiz.querySelector(sel);
+
+      /* ---- Paso 1: abrir el regalo ---- */
+      function lanzarConfeti() {
+        const cont = q(".confeti");
+        const alcance = Math.min(window.innerWidth, window.innerHeight);
+        for (let i = 0; i < 26; i++) {
+          const p = document.createElement("i");
+          const angulo = (-170 + Math.random() * 160) * Math.PI / 180; // hacia arriba
+          const distancia = alcance * (0.2 + Math.random() * 0.32);
+          p.className = ["", "rombo", "barra"][i % 3];
+          p.style.setProperty("--c", COLORES_CONFETI[i % COLORES_CONFETI.length]);
+          p.style.setProperty("--x", Math.round(Math.cos(angulo) * distancia) + "px");
+          p.style.setProperty("--y", Math.round(Math.sin(angulo) * distancia) + "px");
+          p.style.setProperty("--rot", Math.round(-200 + Math.random() * 400) + "deg");
+          p.style.setProperty("--ret", (0.1 + Math.random() * 0.4).toFixed(2) + "s");
+          p.style.setProperty("--dur", (1.8 + Math.random() * 1).toFixed(2) + "s");
+          cont.appendChild(p);
+        }
+      }
+
+      function abrir() {
+        raiz.classList.add("abierto");
+        lanzarConfeti();
+        setTimeout(() => raiz.classList.add("listo"), 2200);
+      }
+      q(".caja-btn").addEventListener("click", abrir, { once: true });
+
+      /* ---- Paso 2: crear contraseña ---- */
+      function irAPaso(nombre) {
+        raiz.dataset.paso = nombre;
+      }
+
+      q(".continuar").addEventListener("click", () => {
+        if (!S) { terminar(); return; }          // sin módulo de seguridad: directo a la galería
+        irAPaso("clave");
+        q("#rgPass").focus();
+      });
+
+      const formClave = q(".paso-clave");
+      const pass1 = q("#rgPass");
+      const pass2 = q("#rgPass2");
+      const lista = q(".reglas");
+      const botonClave = formClave.querySelector("button[type=submit]");
+
+      function revisar() {
+        if (!S) return;
+        const reglas = S.reglasContrasena(pass1.value, pass2.value);
+        lista.innerHTML = reglas
+          .map((r) => `<li class="${r.cumple ? "ok" : ""}">${r.texto}</li>`)
+          .join("");
+        botonClave.disabled = !reglas.every((r) => r.cumple);
+      }
+      pass1.addEventListener("input", revisar);
+      pass2.addEventListener("input", revisar);
+      revisar();
+
+      q("[data-ver]").addEventListener("click", () => {
+        const tipo = pass1.type === "password" ? "text" : "password";
+        pass1.type = tipo;
+        pass2.type = tipo;
+      });
+
+      /* ---- Paso 3: clave de recuperación ---- */
+      let clave = "";
+
+      formClave.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (botonClave.disabled) return;
+        clave = S.generarClaveRecuperacion();
+        q("[data-codigo]").textContent = clave;
+        pass1.value = "";                         // la contraseña no se guarda en el prototipo
+        pass2.value = "";
+        irAPaso("recuperacion");
+      });
+
+      const botonCopiar = q("[data-copiar]");
+      botonCopiar.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(clave);
+          botonCopiar.textContent = "¡Copiada!";
+        } catch (e) {
+          botonCopiar.textContent = "Selecciónala y cópiala";
+        }
+        setTimeout(() => (botonCopiar.textContent = "Copiar"), 2200);
+      });
+
+      q("[data-descargar]").addEventListener("click", () => {
+        const texto = "Clave de recuperación: " + clave + "\n\nGuárdala en un lugar seguro.\n";
+        const enlace = document.createElement("a");
+        enlace.href = URL.createObjectURL(new Blob([texto], { type: "text/plain" }));
+        enlace.download = "clave-de-recuperacion.txt";
+        enlace.click();
+        setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
+      });
+
+      const casilla = q("[data-guardada]");
+      const botonEntrar = q("[data-entrar]");
+      casilla.addEventListener("change", () => { botonEntrar.disabled = !casilla.checked; });
+      botonEntrar.addEventListener("click", terminar);
+
+      /* ---- Final: se desvanece y abre la galería ---- */
+      function terminar() {
+        guardar("regalo", "1");
+        raiz.classList.add("leaving");
+        setTimeout(alTerminar, 500);
+        setTimeout(() => raiz.remove(), 1100);
+      }
+    }
+  };
+
+  window.Regalo = Regalo;
+})();

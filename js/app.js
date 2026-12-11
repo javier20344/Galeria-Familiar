@@ -1,10 +1,16 @@
 /* =====================================================
    PROTOTIPO - Galería familiar (solo frontend)
-   - La contraseña no se valida: cualquier cosa entra.
-   - El formulario "Agregar memoria" es solo visual.
-   - Los datos salen de obtenerMemorias(): cuando exista
-     una fuente real (GitHub u otra), solo se cambia esa
-     función y el resto de la página sigue igual.
+   - El formulario "Agregar memoria" es solo visual: no guarda nada.
+   - Los datos salen de obtenerMemorias(): cuando exista una
+     fuente real (GitHub u otra), solo se cambia esa función.
+   - Módulos aparte: js/seguridad.js, js/cielo.js, js/regalo.js
+
+   IDEAS FUTURAS (anotadas, NO programadas)
+   - Botón del candado "Secreto disponible el xx/xx/xx": hoy es
+     solo decorativo. A futuro revelaría niño o niña (cambio de
+     tema) cuando los papás lo decidan, desde un panel manual.
+   - Modo cumpleaños con globos, solo el día del cumpleaños.
+   - Animación opcional: que la enredadera se "dibuje" al bajar.
    ===================================================== */
 
 /* ---------- Ilustraciones de ejemplo (pueden ser cualquier imagen) ---------- */
@@ -52,15 +58,29 @@ const ILUSTRACIONES = {
     </svg>`
 };
 
+/* Animalitos y juguetes sin género que se turnan en los costados (ver index.html) */
+const ADORNOS = ["osito", "patito", "conejito", "sonajero", "ovejita", "caballito", "elefante", "bloques"];
+
 /* ---------- Fuente de datos (único lugar a cambiar a futuro) ---------- */
+/*
+  IDEA FUTURA (no programada): si el repositorio se acerca a unos 700-800 MB,
+  esta función podría leer de VARIOS repositorios de GitHub y juntar todo en
+  una sola línea de tiempo, para que quien mira no note el cambio:
+    - Una lista de "volúmenes": [{ repo: "usuario/galeria-1" }, { repo: "usuario/galeria-2" }]
+    - Se pide el recuerdos.json de cada uno (las páginas de GitHub Pages se
+      pueden leer entre repositorios) y se ordena todo por fecha.
+    - El token de subida debe tener permiso sobre todos los repositorios.
+    - Se mantiene la misma buena calidad de foto en todos; no se baja por espacio.
+  Mientras tanto: solo fotos reducidas a ~300-500 KB (sin videos ni GIF).
+*/
 function obtenerMemorias() {
   return [
-    { mes: 1, fecha: "14 de enero, 2027", nota: "Testing", imagen: "luna" },
-    { mes: 2, fecha: "14 de febrero, 2027", nota: "Testing", imagen: "sonajero" },
-    { mes: 3, fecha: "14 de marzo, 2027", nota: "Testing", imagen: "medias" },
-    { mes: 4, fecha: "14 de abril, 2027", nota: "Testing", imagen: "estrella" },
-    { mes: 5, fecha: "14 de mayo, 2027", nota: "Testing", imagen: "hojas" },
-    { mes: 6, fecha: "14 de junio, 2027", nota: "Testing", imagen: "corazon" }
+    { mes: 1, fecha: "14 de enero, 2027", nota: "Test", imagen: "luna" },
+    { mes: 2, fecha: "14 de febrero, 2027", nota: "Test", imagen: "sonajero" },
+    { mes: 3, fecha: "14 de marzo, 2027", nota: "DTest", imagen: "medias" },
+    { mes: 4, fecha: "14 de abril, 2027", nota: "Test", imagen: "estrella" },
+    { mes: 5, fecha: "14 de mayo, 2027", nota: "Test", imagen: "hojas" },
+    { mes: 6, fecha: "14 de junio, 2027", nota: "Test", imagen: "corazon" }
   ];
 }
 
@@ -70,26 +90,56 @@ function dibujarLinea() {
   lista.innerHTML = "";
 
   obtenerMemorias().forEach((m, i) => {
+    const adorno = ADORNOS[i % ADORNOS.length];
+    const giro = i % 2 === 0 ? 5 : -6;
     const li = document.createElement("li");
     li.className = "memory";
     li.style.setProperty("--i", i);
     li.innerHTML = `
+      <svg class="adorno" viewBox="0 0 100 100" aria-hidden="true" style="--giro:${giro}deg"><use href="#a-${adorno}"/></svg>
       <h4>Mes ${m.mes}</h4>
       <time>${m.fecha}</time>
-      <article class="card">
-        <div class="thumb">${ILUSTRACIONES[m.imagen] || ""}</div>
-        <p>${m.nota}</p>
-      </article>`;
+      <div class="bloque">
+        <svg class="ramo" viewBox="0 0 260 72" aria-hidden="true"><use href="#ramo"/></svg>
+        <article class="card">
+          <div class="thumb">${ILUSTRACIONES[m.imagen] || ""}</div>
+          <p>${m.nota}</p>
+        </article>
+      </div>`;
     lista.appendChild(li);
   });
 }
 
-/* ---------- Entrada: contraseña sin validación + transición ---------- */
+/* ---------- Memoria del dispositivo (localStorage) ---------- */
+function leer(clave) {
+  try { return localStorage.getItem(clave); } catch (e) { return null; }
+}
+function guardar(clave, valor) {
+  try { localStorage.setItem(clave, valor); } catch (e) { /* sin memoria: no pasa nada */ }
+}
+
+// Para volver a ver la pantalla de entrada y el regalo (pruebas): agrega ?reiniciar a la dirección
+if (new URLSearchParams(location.search).has("reiniciar")) {
+  ["acceso", "tema", "regalo"].forEach((k) => {
+    try { localStorage.removeItem(k); } catch (e) { /* nada */ }
+  });
+  history.replaceState(null, "", location.pathname);
+}
+
+/* ---------- Entrada ---------- */
 const html = document.documentElement;
 const body = document.body;
 const gate = document.getElementById("gate");
 const gallery = document.getElementById("gallery");
 
+function mostrarGaleria() {
+  html.dataset.theme = leer("tema") || "cream";   // la galería abre en crema
+  body.classList.remove("is-locked");
+  body.classList.add("revealed");
+  gallery.setAttribute("aria-hidden", "false");
+}
+
+// Pantalla de contraseña simple (solo aparece si el regalo está desactivado). Sin validación.
 document.getElementById("togglePass").addEventListener("click", () => {
   const campo = document.getElementById("gatePass");
   campo.type = campo.type === "password" ? "text" : "password";
@@ -97,22 +147,16 @@ document.getElementById("togglePass").addEventListener("click", () => {
 
 document.getElementById("gateForm").addEventListener("submit", (e) => {
   e.preventDefault();
-
-  gate.classList.add("leaving");               // desvanece la pantalla oscura
-
-  setTimeout(() => {
-    html.dataset.theme = "cream";               // la galería abre en crema
-    body.classList.remove("is-locked");
-    body.classList.add("revealed");
-    gallery.setAttribute("aria-hidden", "false");
-  }, 500);
-
+  guardar("acceso", "1");                       // recuerda este dispositivo
+  gate.classList.add("leaving");
+  setTimeout(mostrarGaleria, 500);
   setTimeout(() => gate.remove(), 1100);
 });
 
 /* ---------- Cambiar tema (crema / oscuro) ---------- */
 document.getElementById("themeBtn").addEventListener("click", () => {
   html.dataset.theme = html.dataset.theme === "cream" ? "dark" : "cream";
+  guardar("tema", html.dataset.theme);
 });
 
 /* ---------- Formulario "Agregar memoria" (solo visual) ---------- */
@@ -136,3 +180,17 @@ dialogo.addEventListener("click", (e) => {
 
 /* ---------- Inicio ---------- */
 dibujarLinea();
+
+if (leer("acceso") === "1") {
+  // Ya entró antes desde este dispositivo: directo a la galería
+  gate.remove();
+  mostrarGaleria();
+} else if (window.Regalo && window.Regalo.debeMostrarse()) {
+  // Primera vez: regalo, contraseña y clave de recuperación
+  gate.remove();
+  window.Regalo.iniciar(() => {
+    guardar("acceso", "1");
+    mostrarGaleria();
+  });
+}
+// Si el regalo está desactivado, queda la pantalla de contraseña simple
