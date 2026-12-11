@@ -30,13 +30,13 @@
      - Mantener una copia con git clone / git pull.
    ===================================================== */
 
-/** window.Seguridad = (function () {
+window.Seguridad = (function () {
   "use strict";
 
   // 32 símbolos sin I ni O para no confundir con 1 ni 0 (32 = 2^5, sin sesgo)
   const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-  /** Devuelve la lista de reglas y si cada una se cumple. 
+  /** Devuelve la lista de reglas y si cada una se cumple. */
   function reglasContrasena(pw, pw2) {
     pw = pw || "";
     pw2 = pw2 || "";
@@ -49,7 +49,7 @@
     ];
   }
 
-  /** Clave de recuperación al azar: 24 símbolos (120 bits) en grupos de 4.
+  /** Clave de recuperación al azar: 24 símbolos (120 bits) en grupos de 4. */
   function generarClaveRecuperacion() {
     const bytes = new Uint8Array(24);
     crypto.getRandomValues(bytes);
@@ -62,4 +62,4 @@
   }
 
   return { reglasContrasena, generarClaveRecuperacion };
-})();*/
+})();
