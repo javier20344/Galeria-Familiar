@@ -26,6 +26,7 @@
   --border: #e6d9c8;
   --shadow: 0 6px 20px rgba(120, 90, 60, .10);
   --dot: #c9a98f;
+  --error: #b4503c;
   /* cielo */
   --sol: #f0c46e;
   --nube: rgba(255, 255, 255, .82);
@@ -45,6 +46,7 @@
   --border: #433830;
   --shadow: 0 8px 24px rgba(0, 0, 0, .35);
   --dot: #8fa58a;
+  --error: #e49a88;
   /* cielo */
   --sol: #f3d58a;
   --nube: rgba(255, 244, 225, .10);
@@ -295,7 +297,7 @@ body.revealed .gallery { opacity: 1; visibility: visible; }
   opacity: 0;
   transform: translateY(18px);
 }
-.memory:nth-child(even) {
+.memory.der {
   margin-left: 50%;
   padding: 0 0 56px 38px;
   text-align: left;
@@ -312,7 +314,7 @@ body.revealed .gallery { opacity: 1; visibility: visible; }
   box-shadow: 0 0 0 4px var(--bg);
   transition: background-color .8s ease, box-shadow .8s ease;
 }
-.memory:nth-child(even)::before { right: auto; left: -7px; }
+.memory.der::before { right: auto; left: -7px; }
 
 body.revealed .memory {
   animation: rise .8s ease forwards;
@@ -344,7 +346,7 @@ body.revealed .memory {
   z-index: 0;
   pointer-events: none;
 }
-.memory:nth-child(even) .ramo { transform: scaleX(-1); }
+.memory.der .ramo { transform: scaleX(-1); }
 
 .card {
   position: relative;
@@ -362,6 +364,7 @@ body.revealed .memory {
 /* Imagen adaptable: se ve completa, sin recortarse */
 .thumb { border-radius: 12px; overflow: hidden; margin-bottom: 10px; }
 .thumb svg, .thumb img { display: block; width: 100%; height: auto; }
+.thumb img { max-height: 540px; object-fit: contain; background: var(--bg); }
 
 .card p {
   font-family: var(--font-hand);
@@ -382,7 +385,7 @@ body.revealed .memory {
   transform: rotate(var(--giro, 0deg));
   filter: drop-shadow(0 6px 8px rgba(100, 70, 40, .14));
 }
-.memory:nth-child(even) .adorno { left: auto; right: calc(100% + 56px); }
+.memory.der .adorno { left: auto; right: calc(100% + 56px); }
 
 /* ============ BOTÓN FLOTANTE ============ */
 .fab {
@@ -659,6 +662,77 @@ textarea.input { resize: vertical; }
 
 .actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 18px; }
 
+
+/* ============ AÑOS, MEMORIAS NUEVAS Y BORRAR ============ */
+.anio {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 4px 0 34px;
+}
+.anio span {
+  display: inline-block;
+  font-family: var(--font-title);
+  font-size: 1.15rem;
+  padding: 7px 22px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  transition: background-color .8s ease, border-color .8s ease;
+}
+
+.timeline.estatica .memory { animation: none; opacity: 1; transform: none; }
+.timeline.estatica .memory.nuevo { animation: rise .8s ease both; }
+.memory.nuevo .card { animation: resaltar 2.6s ease .6s; }
+@keyframes resaltar {
+  0%, 100% { box-shadow: var(--shadow); }
+  30%      { box-shadow: 0 0 0 4px rgba(143, 165, 138, .55), var(--shadow); }
+}
+
+.borrar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .85);
+  color: #6f5a4c;
+  cursor: pointer;
+  opacity: .55;
+  transition: opacity .2s ease, transform .2s ease;
+}
+.borrar:hover, .borrar:focus-visible { opacity: 1; transform: scale(1.06); }
+.borrar .ico { width: 17px; height: 17px; }
+.card { position: relative; }
+
+/* ============ FORMULARIO: FOTO, ERRORES, CONTADOR ============ */
+.dropzone { cursor: pointer; transition: border-color .2s ease, background-color .2s ease; }
+.dropzone:hover, .dropzone.arrastrando { border-color: var(--sage); }
+.dropzone.arrastrando { background: color-mix(in srgb, var(--sage) 14%, var(--bg)); }
+.dropzone:focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
+.dropzone.con-foto { padding: 10px; }
+.preview:not([hidden]) {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  border-radius: 10px;
+}
+.dropzone.con-foto #dropTexto { margin-top: 8px; }
+.dropzone.con-foto #dropTexto .ico,
+.dropzone.con-foto #dropTexto .muted { display: none; }
+
+.error { min-height: 0; margin: 6px 2px 0; font-size: .82rem; color: var(--error); }
+.error:empty { display: none; }
+.input[aria-invalid="true"], .dropzone[aria-invalid="true"] { border-color: var(--error); }
+.contador { float: right; font-weight: 400; font-size: .8rem; color: var(--muted); }
+
 /* ============ ANIMACIONES ============ */
 @keyframes rise {
   from { opacity: 0; transform: translateY(18px); }
@@ -688,22 +762,23 @@ textarea.input { resize: vertical; }
   .timeline::after { left: 14px; }
 
   .memory,
-  .memory:nth-child(even) {
+  .memory.der {
     width: 100%;
     margin-left: 0;
     padding: 0 0 56px 44px;
     text-align: left;
   }
   .memory::before,
-  .memory:nth-child(even)::before { left: 7px; right: auto; }
+  .memory.der::before { left: 7px; right: auto; }
 
+  .anio { text-align: left; padding-bottom: 28px; }
   .bloque { display: block; width: 100%; }
   .ramo { left: -4%; width: 108%; bottom: -52px; }
-  .memory:nth-child(even) .ramo { transform: none; }
+  .memory.der .ramo { transform: none; }
 
   /* Adornos más pequeños, en la esquina de cada recuerdo */
   .adorno,
-  .memory:nth-child(even) .adorno { left: auto; right: 0; top: -8px; width: 52px; }
+  .memory.der .adorno { left: auto; right: 0; top: -8px; width: 52px; }
 
   .topbar-right { width: 100%; }
   .pill-secret span { font-size: .82rem; }

@@ -49,6 +49,11 @@
       <symbol id="i-spark" viewBox="0 0 24 24">
         <path d="M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z"/>
       </symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"/>
+        </g>
+      </symbol>
 
       <!-- Animalitos y juguetes SIN género (crema, salvia, amarillo suave, terracota) -->
       <symbol id="a-osito" viewBox="0 0 100 100">
@@ -233,33 +238,44 @@
     </button>
   </main>
 
-  <!-- ===== FORMULARIO: AGREGAR MEMORIA (solo visual, no guarda nada) ===== -->
-  <dialog id="addDialog" class="dialog">
-    <form id="addForm" class="add-card" method="dialog" novalidate>
-      <h3><svg class="ico"><use href="#i-spark"/></svg> Agregar memoria</h3>
+  <!-- ===== FORMULARIO: AGREGAR MEMORIA ===== -->
+  <dialog id="addDialog" class="dialog" aria-labelledby="addTitulo">
+    <form id="addForm" class="add-card" novalidate>
+      <h3 id="addTitulo"><svg class="ico"><use href="#i-spark"/></svg> Agregar memoria</h3>
 
-      <label class="lbl">Foto</label>
-      <div id="dropzone" class="dropzone">
-        <svg class="ico big"><use href="#i-camera"/></svg>
-        <p>Arrastra tu foto aquí o busca archivos</p>
-        <p class="tiny muted">Admite JPG y PNG</p>
+      <label class="lbl" id="lblFoto">Foto</label>
+      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-labelledby="lblFoto">
+        <img id="addPreview" class="preview" alt="Vista previa de la foto" hidden>
+        <div id="dropTexto">
+          <svg class="ico big"><use href="#i-camera"/></svg>
+          <p>Arrastra tu foto aquí o toca para buscarla</p>
+          <p class="tiny muted">Admite JPG, PNG y WebP (hasta 20 MB)</p>
+        </div>
       </div>
+      <input id="addFoto" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      <p class="error" id="errFoto" role="alert"></p>
 
       <label class="lbl" for="addDate">Fecha</label>
       <input id="addDate" type="date" class="input">
+      <p class="error" id="errFecha" role="alert"></p>
 
-      <label class="lbl" for="addNote">Nota de la memoria</label>
-      <textarea id="addNote" class="input" rows="3" placeholder="Escribe una nota pequeña, un logro o un sentimiento… (ej. primera risa, deditos de los pies)"></textarea>
+      <label class="lbl" for="addNote">Nota de la memoria <span class="contador" id="contador">0/280</span></label>
+      <textarea id="addNote" class="input" rows="3" maxlength="280" placeholder="Escribe una nota pequeña, un logro o un sentimiento… (ej. primera risa, deditos de los pies)"></textarea>
+      <p class="error" id="errNota" role="alert"></p>
+
+      <p class="error" id="errGeneral" role="alert"></p>
 
       <div class="actions">
         <button type="button" id="cancelAdd" class="btn-link">Cancelar</button>
-        <button type="button" class="btn btn-accent">Guardar memoria</button>
+        <button type="submit" id="guardarAdd" class="btn btn-accent">Guardar memoria</button>
       </div>
     </form>
   </dialog>
 
   <!-- ===== SCRIPTS (el orden importa) ===== -->
   <script src="js/seguridad.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/fotos.js"></script>
   <script src="js/cielo.js"></script>
 
   <!-- REGALO DE LA PRIMERA VEZ.
