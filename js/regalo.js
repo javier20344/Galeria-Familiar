@@ -1,6 +1,6 @@
 /* =====================================================
    REGALO DE LA PRIMERA VEZ · módulo aparte
-   Flujo: regalo que se abre → "De tu amigo secreto" →
+   Flujo: regalo que se abre → "Feliz Navidad, de parte de tu amigo secreto" →
    crear contraseña → clave de recuperación → galería.
    Solo se ve una vez por dispositivo.
 
@@ -47,7 +47,7 @@
 
         <div class="textos">
           <p class="toca">Toca para abrir</p>
-          <p class="mensaje">De tu amigo secreto</p>
+          <p class="mensaje">Feliz Navidad<span>de parte de tu amigo secreto</span></p>
         </div>
 
         <button type="button" class="btn btn-accent continuar">Continuar</button>
@@ -67,9 +67,12 @@
           <input id="rgPass2" type="password" placeholder="Repite la contraseña" autocomplete="new-password" aria-label="Repite la contraseña">
         </div>
 
+        <!-- REQUISITOS DE CONTRASEÑA (desactivados en el prototipo; ver "Paso 2" más abajo)
         <ul class="reglas" aria-live="polite"></ul>
+        -->
 
-        <button type="submit" class="btn btn-accent" disabled>Continuar</button>
+        <!-- Para reactivar los requisitos, este botón vuelve a llevar el atributo disabled -->
+        <button type="submit" class="btn btn-accent">Continuar</button>
       </form>
 
       <div class="paso paso-recuperacion tarjeta">
@@ -148,8 +151,16 @@
       const formClave = q(".paso-clave");
       const pass1 = q("#rgPass");
       const pass2 = q("#rgPass2");
-      const lista = q(".reglas");
       const botonClave = formClave.querySelector("button[type=submit]");
+
+      /* ===== REQUISITOS DE CONTRASEÑA: DESACTIVADOS EN EL PROTOTIPO =====
+         Ahora entra cualquier contraseña (incluso vacía).
+         Para REACTIVARLOS:
+           1. Quita el comentario del <ul class="reglas"> en la plantilla de arriba.
+           2. Vuelve a poner  disabled  en el botón "Continuar" del formulario.
+           3. Quita el comentario de este bloque (las reglas salen de js/seguridad.js).
+
+      const lista = q(".reglas");
 
       function revisar() {
         if (!S) return;
@@ -162,6 +173,7 @@
       pass1.addEventListener("input", revisar);
       pass2.addEventListener("input", revisar);
       revisar();
+      ===================================================================== */
 
       q("[data-ver]").addEventListener("click", () => {
         const tipo = pass1.type === "password" ? "text" : "password";
