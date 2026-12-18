@@ -229,6 +229,7 @@
         <svg class="ch ch2"><use href="#i-spark"/></svg>
         <svg class="ch ch3"><use href="#i-spark"/></svg>
       </span></h1>
+      <p id="aviso" class="aviso" role="status" hidden></p>
     </section>
 
     <ol id="timeline" class="timeline"></ol>
@@ -263,13 +264,30 @@
       <textarea id="addNote" class="input" rows="3" maxlength="280" placeholder="Escribe una nota pequeña, un logro o un sentimiento… (ej. primera risa, deditos de los pies)"></textarea>
       <p class="error" id="errNota" role="alert"></p>
 
+      <div id="bloqueToken" hidden>
+        <label class="lbl" for="addToken">Token de GitHub <span class="contador">solo la primera vez</span></label>
+        <input id="addToken" type="password" class="input" autocomplete="off" spellcheck="false" placeholder="Pega aquí el token">
+        <p class="tiny muted">Se guarda solo en este dispositivo. Nunca se sube a la página.</p>
+        <p class="error" id="errToken" role="alert"></p>
+      </div>
+
       <p class="error" id="errGeneral" role="alert"></p>
 
       <div class="actions">
+        <button type="button" id="olvidarToken" class="btn-link" hidden>Olvidar token</button>
         <button type="button" id="cancelAdd" class="btn-link">Cancelar</button>
         <button type="submit" id="guardarAdd" class="btn btn-accent">Guardar memoria</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- ===== VISOR: foto ampliada ===== -->
+  <dialog id="visor" class="visor" aria-label="Foto ampliada">
+    <button type="button" id="cerrarVisor" class="visor-x" aria-label="Cerrar">&#10005;</button>
+    <figure>
+      <img id="visorImg" alt="">
+      <figcaption id="visorPie"></figcaption>
+    </figure>
   </dialog>
 
   <!-- ===== SCRIPTS (el orden importa) ===== -->

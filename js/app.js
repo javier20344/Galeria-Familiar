@@ -75,8 +75,12 @@ const MAX_NOTA = 280;                    // caracteres máximos de una nota
 
 /* ---------- Memorias de ejemplo (solo para enseñar el diseño) ---------- */
 const EJEMPLOS = [
-  { id: "ej-1", fecha: "2027-01-14", nota: "Test", ilustracion: "luna" },
-
+  { id: "ej-1", fecha: "2027-01-14", nota: "Primeras semanas en casa, bostezos diminutos y muchos abrazos…", ilustracion: "luna" },
+  { id: "ej-2", fecha: "2027-02-14", nota: "¡Las primeras sonrisas grandes bajo el sol de la mañana!", ilustracion: "sonajero" },
+  { id: "ej-3", fecha: "2027-03-14", nota: "Durmió cinco horas seguidas. Qué pequeño explorador.", ilustracion: "medias" },
+  { id: "ej-4", fecha: "2027-04-14", nota: "Descubrió sus manitos y no las suelta.", ilustracion: "estrella" },
+  { id: "ej-5", fecha: "2027-05-14", nota: "Primera carcajada de verdad. Se nos derritió el corazón.", ilustracion: "hojas" },
+  { id: "ej-6", fecha: "2027-06-14", nota: "Medio año de vida. ¡Cuánto ha crecido!", ilustracion: "corazon" }
 ].map((m) => ({ ...m, ejemplo: true }));
 
 /* ---------- Fuente de datos (único lugar a cambiar a futuro) ---------- */
@@ -93,7 +97,10 @@ const EJEMPLOS = [
 */
 async function obtenerMemorias() {
   const reales = await Almacen.listar();
-  if (reales.length === 0 && MOSTRAR_EJEMPLOS_SI_VACIO) return EJEMPLOS.slice();
+  const aviso = document.getElementById("aviso");
+  aviso.hidden = !Almacen.errorLectura;
+  if (Almacen.errorLectura) aviso.textContent = "No se pudo cargar la galería. Revisa tu internet y vuelve a abrir la página.";
+  if (reales.length === 0 && MOSTRAR_EJEMPLOS_SI_VACIO && !Almacen.errorLectura) return EJEMPLOS.slice();
   return reales;
 }
 
@@ -143,6 +150,7 @@ function crearMemoria(m, i, etiqueta) {
   li.className = "memory";
   li.style.setProperty("--i", i);
   li.dataset.id = m.id;
+  if (m.pendiente) li.classList.add("subiendo");
   li.innerHTML = `
     <svg class="adorno" viewBox="0 0 100 100" aria-hidden="true" style="--giro:${giro}deg"><use href="#a-${adorno}"/></svg>
     <h4></h4>
@@ -163,6 +171,21 @@ function crearMemoria(m, i, etiqueta) {
     img.src = m.url;
     img.alt = m.nota ? "Foto: " + m.nota : "Foto de la memoria";
     img.decoding = "async";
+    // GitHub tarda un poco en publicar una foto nueva: si aún no carga, se reintenta unas veces
+    let intentos = 0;
+    img.addEventListener("error", () => {
+      if (m.url.startsWith("blob:") || intentos >= 6) return;
+      intentos++;
+      setTimeout(() => { img.src = m.url + (m.url.includes("?") ? "&" : "?") + "r=" + intentos; }, 4000);
+    });
+    img.className = "ampliable";
+    img.tabIndex = 0;
+    img.setAttribute("role", "button");
+    img.setAttribute("aria-label", "Ampliar foto");
+    img.addEventListener("click", () => abrirVisor(img, m));
+    img.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirVisor(img, m); }
+    });
     miniatura.appendChild(img);
   } else {                                       // ilustración de ejemplo
     miniatura.innerHTML = ILUSTRACIONES[m.ilustracion] || "";
@@ -172,7 +195,7 @@ function crearMemoria(m, i, etiqueta) {
   if (m.nota) nota.textContent = m.nota;         // textContent: nunca se interpreta como HTML
   else nota.remove();
 
-  if (!m.ejemplo && Almacen.puedeEliminar) {
+  if (!m.ejemplo && !m.pendiente && Almacen.puedeEliminar) {
     const borrar = document.createElement("button");
     borrar.type = "button";
     borrar.className = "borrar";
@@ -187,6 +210,25 @@ function crearMemoria(m, i, etiqueta) {
   }
   return li;
 }
+
+/* ---------- Visor: ampliar la foto ---------- */
+const visor = document.getElementById("visor");
+const visorImg = document.getElementById("visorImg");
+const visorPie = document.getElementById("visorPie");
+
+function abrirVisor(img, m) {
+  visorImg.src = img.currentSrc || img.src;
+  visorImg.alt = m.nota ? "Foto: " + m.nota : "Foto de la memoria";
+  visorPie.textContent = "";
+  const hora = document.createElement("time");
+  hora.textContent = formatearFecha(m.fecha);
+  visorPie.appendChild(hora);
+  if (m.nota) visorPie.appendChild(document.createTextNode(m.nota));   // texto, nunca HTML
+  visor.showModal();
+}
+document.getElementById("cerrarVisor").addEventListener("click", () => visor.close());
+visor.addEventListener("click", (e) => { if (e.target !== visorImg) visor.close(); });   // tocar fuera cierra
+visor.addEventListener("close", () => visorImg.removeAttribute("src"));
 
 let primeraVez = true;
 
@@ -281,7 +323,11 @@ const campoFecha = document.getElementById("addDate");
 const campoNota = document.getElementById("addNote");
 const contador = document.getElementById("contador");
 const botonGuardar = document.getElementById("guardarAdd");
+const bloqueToken = document.getElementById("bloqueToken");
+const campoToken = document.getElementById("addToken");
+const botonOlvidar = document.getElementById("olvidarToken");
 const errores = {
+  token: document.getElementById("errToken"),
   foto: document.getElementById("errFoto"),
   fecha: document.getElementById("errFecha"),
   nota: document.getElementById("errNota"),
@@ -324,6 +370,12 @@ function elegirArchivo(f) {
   marcar(zona, errores.foto, "");
 }
 
+// Muestra el campo del token solo si hace falta; "Olvidar token" solo si ya hay uno guardado
+function actualizarToken() {
+  bloqueToken.hidden = !Almacen.necesitaToken();
+  botonOlvidar.hidden = !(Almacen.modo === "github" && Almacen.tieneToken());
+}
+
 function limpiarFormulario() {
   elegirArchivo(null);
   campoFoto.value = "";
@@ -333,6 +385,9 @@ function limpiarFormulario() {
   marcar(campoFecha, errores.fecha, "");
   marcar(campoNota, errores.nota, "");
   marcar(null, errores.general, "");
+  marcar(campoToken, errores.token, "");
+  campoToken.value = "";
+  actualizarToken();
   botonGuardar.disabled = false;
   botonGuardar.textContent = "Guardar memoria";
   guardando = false;
@@ -398,12 +453,24 @@ campoNota.addEventListener("input", () => {
 });
 campoFecha.addEventListener("input", () => marcar(campoFecha, errores.fecha, ""));
 
+botonOlvidar.addEventListener("click", () => {
+  Almacen.olvidarToken();
+  campoToken.value = "";
+  actualizarToken();
+  dibujarLinea();                                // sin token ya no se muestran los botones de borrar
+});
+
 // Guardar
 formulario.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (guardando) return;
   marcar(null, errores.general, "");
   if (!validar()) return;
+
+  if (Almacen.necesitaToken()) {
+    if (!campoToken.value.trim()) { marcar(campoToken, errores.token, "Pega el token para poder subir la foto."); return; }
+    Almacen.guardarToken(campoToken.value);
+  }
 
   guardando = true;
   botonGuardar.disabled = true;
@@ -414,12 +481,24 @@ formulario.addEventListener("submit", async (e) => {
     dialogo.close();
     await dibujarLinea(id);
   } catch (err) {
+    actualizarToken();                           // si el token falló, vuelve a pedirlo
+    if (Almacen.necesitaToken()) campoToken.value = "";
     marcar(null, errores.general, (err && err.message) || "No se pudo guardar. Inténtalo otra vez.");
     guardando = false;
     botonGuardar.disabled = false;
     botonGuardar.textContent = "Guardar memoria";
   }
 });
+
+/* ---------- Subida en segundo plano (GitHub) ---------- */
+Almacen.alCambiar = async (err) => {
+  await dibujarLinea();
+  if (err) {
+    const aviso = document.getElementById("aviso");
+    aviso.textContent = "No se pudo subir la foto: " + err.message;
+    aviso.hidden = false;
+  }
+};
 
 /* ---------- Inicio ---------- */
 Almacen.iniciar().then(() => dibujarLinea());

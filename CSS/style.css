@@ -797,3 +797,70 @@ textarea.input { resize: vertical; }
   .cielo *, .regalo *, .chispas * { animation: none !important; }
   .nube { transform: translateX(var(--est)); }
 }
+
+
+/* ============ VISOR (foto ampliada) ============ */
+.thumb img.ampliable { cursor: zoom-in; }
+.thumb img.ampliable:focus-visible { outline: 3px solid var(--sage); outline-offset: -3px; }
+
+.visor {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  background: transparent;
+  color: #f6ede1;
+  overflow: hidden;
+}
+.visor::backdrop { background: rgba(15, 10, 6, .92); }
+.visor[open] { display: flex; align-items: center; justify-content: center; animation: rise .25s ease; }
+.visor figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 96vw; }
+.visor img {
+  display: block;
+  max-width: 96vw;
+  max-height: 78vh;
+  max-height: 78dvh;
+  object-fit: contain;
+  border-radius: 10px;
+  cursor: default;
+}
+.visor figcaption { text-align: center; max-width: min(560px, 92vw); font-size: .95rem; line-height: 1.45; }
+.visor figcaption time { display: block; font-size: .82rem; opacity: .75; margin-bottom: 4px; }
+.visor-x {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .25);
+  background: rgba(255, 255, 255, .1);
+  color: #fff;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.visor-x:hover, .visor-x:focus-visible { background: rgba(255, 255, 255, .22); }
+
+/* ============ AVISO Y TOKEN ============ */
+.aviso { margin: 14px auto 0; max-width: 460px; font-size: .88rem; color: var(--error); }
+#bloqueToken { margin-top: 4px; }
+#bloqueToken .tiny { margin: 6px 2px 0; }
+
+/* ============ SUBIENDO (foto que aún se está enviando) ============ */
+.memory.subiendo .thumb { position: relative; }
+.memory.subiendo .thumb img { opacity: .72; }
+.memory.subiendo .thumb::after {
+  content: "Subiendo…";
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: .78rem;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
