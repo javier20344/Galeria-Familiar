@@ -54,8 +54,8 @@
       </div>
 
       <form class="paso paso-clave tarjeta" novalidate autocomplete="off">
-        <h2>Crea tu contraseña</h2>
-        <p class="muted">Con ella entrarás a la galería.</p>
+        <h2>Crea la contraseña</h2>
+        <p class="muted">Las contraseñas son seguras.</p>
 
         <div class="field-pass">
           <input id="rgPass" type="password" placeholder="Contraseña" autocomplete="new-password" aria-label="Contraseña">
@@ -77,7 +77,7 @@
 
       <div class="paso paso-recuperacion tarjeta">
         <h2>Tu clave de recuperación</h2>
-        <p class="muted">Si algún día olvidas tu contraseña, esta clave permite recuperar el acceso. Guárdala en un lugar seguro: solo se muestra una vez.</p>
+        <p class="muted">Guarda esto, es más importante que la contraseña, porque sin ella se jodió todo, jefe.</p>
 
         <p class="codigo" data-codigo></p>
 
@@ -86,8 +86,7 @@
           <button type="button" class="btn-suave" data-descargar>Descargar</button>
         </div>
 
-        <label class="chk"><input type="checkbox" data-guardada> Ya guardé mi clave de recuperación</label>
-        <p class="tiny muted">También puedes compartir una copia con tu amigo secreto.</p>
+        <label class="chk"><input type="checkbox" data-guardada> He guardado la clave de recuperación</label>
 
         <button type="button" class="btn btn-accent" data-entrar disabled>Entrar a la galería</button>
       </div>`;

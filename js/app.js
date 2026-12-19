@@ -11,7 +11,7 @@
      solo decorativo. A futuro revelaría niño o niña (cambio de
      tema) cuando los papás lo decidan, desde un panel manual.
    - Modo cumpleaños con globos, solo el día del cumpleaños.
-   - Animación opcional: que la enredadera se "dibuje" al bajar.
+   - (Hecho) La enredadera crece suavemente al agregar una foto nueva.
    ===================================================== */
 
 /* ---------- Ilustraciones de ejemplo (pueden ser cualquier imagen) ---------- */
@@ -83,6 +83,12 @@ const MAX_NOTA = 280;                    // caracteres máximos de una nota
     - Se mantiene la misma buena calidad de foto en todos; no se baja por espacio.
   Mientras tanto: solo fotos reducidas a ~300-500 KB (sin videos ni GIF).
 */
+function mostrarAviso(texto) {
+  const aviso = document.getElementById("aviso");
+  aviso.textContent = texto;
+  aviso.hidden = false;
+}
+
 async function obtenerMemorias() {
   const reales = await Almacen.listar();
   const aviso = document.getElementById("aviso");
@@ -158,6 +164,7 @@ function crearMemoria(m, i, etiqueta) {
     img.src = m.url;
     img.alt = m.nota ? "Foto: " + m.nota : "Foto de la memoria";
     img.decoding = "async";
+    img.loading = "lazy";                            // solo se carga lo que se está viendo
     // GitHub tarda un poco en publicar una foto nueva: si aún no carga, se reintenta unas veces
     let intentos = 0;
     img.addEventListener("error", () => {
@@ -182,7 +189,7 @@ function crearMemoria(m, i, etiqueta) {
   if (m.nota) nota.textContent = m.nota;         // textContent: nunca se interpreta como HTML
   else nota.remove();
 
-  if (!m.ejemplo && !m.pendiente && Almacen.puedeEliminar) {
+  if (!m.ejemplo && !m.pendiente && rol !== "invitado" && Almacen.puedeEliminar) {
     const borrar = document.createElement("button");
     borrar.type = "button";
     borrar.className = "borrar";
@@ -190,12 +197,33 @@ function crearMemoria(m, i, etiqueta) {
     borrar.innerHTML = '<svg class="ico"><use href="#i-trash"/></svg>';
     borrar.addEventListener("click", async () => {
       if (!confirm("¿Eliminar esta memoria? No se puede deshacer.")) return;
-      await Almacen.eliminar(m.id);
+      li.classList.add("quitando");                  // se atenúa mientras GitHub termina
+      borrar.disabled = true;
+      try {
+        await Almacen.eliminar(m.id);
+      } catch (err) {
+        li.classList.remove("quitando");
+        borrar.disabled = false;
+        mostrarAviso("No se pudo eliminar: " + ((err && err.message) || "inténtalo otra vez."));
+        return;
+      }
+      await colapsar(li);                            // se pliega suavemente
       await dibujarLinea();
     });
     li.querySelector(".card").appendChild(borrar);
   }
   return li;
+}
+
+// Pliega una memoria con suavidad antes de volver a dibujar la línea
+function colapsar(li) {
+  return new Promise((ok) => {
+    li.style.height = li.offsetHeight + "px";
+    li.style.overflow = "hidden";
+    void li.offsetHeight;
+    li.classList.add("fuera");
+    setTimeout(ok, 380);
+  });
 }
 
 /* ---------- Visor: ampliar la foto ---------- */
@@ -217,6 +245,55 @@ document.getElementById("cerrarVisor").addEventListener("click", () => visor.clo
 visor.addEventListener("click", (e) => { if (e.target !== visorImg) visor.close(); });   // tocar fuera cierra
 visor.addEventListener("close", () => visorImg.removeAttribute("src"));
 
+/* ---------- Saltar a un año y volver arriba ---------- */
+const salto = document.getElementById("salto");
+const botonArriba = document.getElementById("arriba");
+const reducido = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function actualizarSalto(anios) {
+  salto.textContent = "";
+  salto.hidden = anios.length < 2;                    // con un solo año no hace falta
+  anios.forEach((a) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = a.titulo;
+    b.dataset.destino = a.id;
+    b.addEventListener("click", () => {
+      const destino = document.getElementById(a.id);
+      if (destino) destino.scrollIntoView({ behavior: reducido() ? "auto" : "smooth", block: "start" });
+    });
+    salto.appendChild(b);
+  });
+  marcarActivo();
+}
+
+function marcarActivo() {
+  let activo = null;
+  document.querySelectorAll(".anio").forEach((a) => {
+    if (a.getBoundingClientRect().top <= 120) activo = a.id;
+  });
+  salto.querySelectorAll("button").forEach((b) => {
+    const es = b.dataset.destino === activo;
+    b.classList.toggle("activo", es);
+    if (es) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+  });
+}
+
+let esperandoScroll = false;
+window.addEventListener("scroll", () => {
+  if (esperandoScroll) return;
+  esperandoScroll = true;
+  requestAnimationFrame(() => {
+    esperandoScroll = false;
+    botonArriba.classList.toggle("ver", window.scrollY > 700);
+    if (!salto.hidden) marcarActivo();
+  });
+}, { passive: true });
+
+botonArriba.addEventListener("click", () => {
+  window.scrollTo({ top: 0, behavior: reducido() ? "auto" : "smooth" });
+});
+
 let primeraVez = true;
 
 async function dibujarLinea(idNuevo) {
@@ -226,16 +303,23 @@ async function dibujarLinea(idNuevo) {
 
   const referencia = FECHA_NACIMIENTO || (memorias[0] && memorias[0].fecha);
 
+  const alturaAntes = lista.offsetHeight;             // para que la enredadera crezca solo el tramo nuevo
+  const habiaFotos = lista.children.length > 0;
+
   lista.textContent = "";
   lista.classList.toggle("estatica", !primeraVez);   // después de la primera vez, sin la animación de entrada
   primeraVez = false;
 
   let grupo = null;
+  const anios = [];                                   // para el menú de saltar
   let n = 0;                                          // el zigzag cuenta solo memorias, no los años
   memorias.forEach((m) => {
     const pos = posicion(referencia, m.fecha);
     if (pos.grupo !== grupo) {
-      lista.appendChild(crearAnio(pos.titulo));
+      const marca = crearAnio(pos.titulo);
+      marca.id = "anio-" + pos.grupo;
+      lista.appendChild(marca);
+      anios.push({ id: marca.id, titulo: pos.titulo });
       grupo = pos.grupo;
     }
     const li = crearMemoria(m, n, pos.etiqueta);
@@ -244,6 +328,26 @@ async function dibujarLinea(idNuevo) {
     lista.appendChild(li);
     n++;
   });
+
+  actualizarSalto(anios);
+
+  // Sin fotos: mensaje de bienvenida y flecha hacia el botón "+"
+  const vacia = memorias.length === 0 && !Almacen.errorLectura;
+  const esInvitado = rol === "invitado";
+  document.getElementById("vacio").hidden = !vacia;
+  document.getElementById("pista").hidden = !vacia || esInvitado;   // el invitado no agrega fotos
+  document.querySelector("#vacio h2").textContent = esInvitado ? "Pronto habrá recuerdos" : "Que empiece la magia";
+  document.querySelector("#vacio p").textContent = esInvitado ? "aquí aparecerán las primeras fotos" : "agregando la primera foto";
+  lista.classList.toggle("vacia", vacia);
+
+  // Enredadera: al agregar una foto nueva, crece suavemente hacia abajo hasta ella
+  lista.classList.remove("crece");
+  const sinMovimiento = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (idNuevo && habiaFotos && !sinMovimiento) {
+    lista.style.setProperty("--h0", alturaAntes + "px");
+    void lista.offsetWidth;                            // reinicia la animación
+    lista.classList.add("crece");
+  }
 
   if (idNuevo) {
     const nuevo = lista.querySelector(".nuevo");
@@ -261,7 +365,7 @@ function guardar(clave, valor) {
 
 // Para volver a ver la pantalla de entrada y el regalo (pruebas): agrega ?reiniciar a la dirección
 if (new URLSearchParams(location.search).has("reiniciar")) {
-  ["acceso", "tema", "regalo"].forEach((k) => {
+  ["acceso", "tema", "regalo", "rol"].forEach((k) => {
     try { localStorage.removeItem(k); } catch (e) { /* nada */ }
   });
   history.replaceState(null, "", location.pathname);
@@ -273,8 +377,30 @@ const body = document.body;
 const gate = document.getElementById("gate");
 const gallery = document.getElementById("gallery");
 
+/* ---------- Quién entra: invitado (solo mira) o dueño (agrega y borra) ---------- */
+// PROTOTIPO: la contraseña todavía no se valida (cualquier texto entra, incluso vacío).
+// En la versión final, cada tipo de acceso abrirá la galería con su propia contraseña (ver js/seguridad.js).
+let rol = leer("rol") === "invitado" ? "invitado" : "dueno";   // en dispositivos que ya entraron antes: dueño
+let rolElegido = "invitado";
+
+function aplicarRol() {
+  body.classList.toggle("invitado", rol === "invitado");
+}
+
+function elegirRol(nuevo) {
+  rolElegido = nuevo;
+  document.getElementById("rolInvitado").setAttribute("aria-pressed", String(nuevo === "invitado"));
+  document.getElementById("rolDueno").setAttribute("aria-pressed", String(nuevo === "dueno"));
+  document.getElementById("gateTexto").textContent = nuevo === "invitado"
+    ? "Ingresa la contraseña que te dio el dueño"
+    : "Ingresa tu contraseña de dueño";
+}
+document.getElementById("rolInvitado").addEventListener("click", () => elegirRol("invitado"));
+document.getElementById("rolDueno").addEventListener("click", () => elegirRol("dueno"));
+
 function mostrarGaleria() {
   html.dataset.theme = leer("tema") || "cream";   // la galería abre en crema
+  aplicarRol();
   body.classList.remove("is-locked");
   body.classList.add("revealed");
   gallery.setAttribute("aria-hidden", "false");
@@ -288,8 +414,24 @@ document.getElementById("togglePass").addEventListener("click", () => {
 
 document.getElementById("gateForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  guardar("acceso", "1");                       // recuerda este dispositivo
+  rol = rolElegido;
+  guardar("rol", rol);
+  dibujarLinea();                               // redibuja con los permisos de este tipo de acceso
   gate.classList.add("leaving");
+
+  // El dueño que entra por primera vez ve el regalo (crear contraseña y clave de recuperación)
+  if (rol === "dueno" && window.Regalo && window.Regalo.debeMostrarse()) {
+    setTimeout(() => {
+      gate.remove();
+      window.Regalo.iniciar(() => {
+        guardar("acceso", "1");
+        mostrarGaleria();
+      });
+    }, 500);
+    return;
+  }
+
+  guardar("acceso", "1");                       // recuerda este dispositivo
   setTimeout(mostrarGaleria, 500);
   setTimeout(() => gate.remove(), 1100);
 });
@@ -481,9 +623,7 @@ formulario.addEventListener("submit", async (e) => {
 Almacen.alCambiar = async (err) => {
   await dibujarLinea();
   if (err) {
-    const aviso = document.getElementById("aviso");
-    aviso.textContent = "No se pudo subir la foto: " + err.message;
-    aviso.hidden = false;
+    mostrarAviso("No se pudo subir la foto: " + err.message);
   }
 };
 
@@ -494,12 +634,5 @@ if (leer("acceso") === "1") {
   // Ya entró antes desde este dispositivo: directo a la galería
   gate.remove();
   mostrarGaleria();
-} else if (window.Regalo && window.Regalo.debeMostrarse()) {
-  // Primera vez: regalo, contraseña y clave de recuperación
-  gate.remove();
-  window.Regalo.iniciar(() => {
-    guardar("acceso", "1");
-    mostrarGaleria();
-  });
 }
-// Si el regalo está desactivado, queda la pantalla de contraseña simple
+// Si no, queda la pantalla de acceso: invitado o dueño (el dueño ve el regalo la primera vez)

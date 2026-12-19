@@ -59,7 +59,9 @@
 /* ============ BASE ============ */
 * { box-sizing: border-box; }
 
-html, body { margin: 0; min-height: 100%; overflow-x: hidden; }
+html, body { margin: 0; min-height: 100%; }
+html { overflow-x: hidden; }
+body { overflow-x: clip; }   /* "clip" (no "hidden") para que el menú de años pueda quedarse fijo al bajar */
 
 body {
   font-family: var(--font-text);
@@ -864,3 +866,167 @@ textarea.input { resize: vertical; }
   color: var(--text);
   border: 1px solid var(--border);
 }
+
+/* ============ ENREDADERA QUE CRECE AL AGREGAR UNA FOTO ============ */
+/* Solo se revela el tramo nuevo (desde --h0 hasta el final), de arriba hacia abajo */
+.timeline.crece::before,
+.timeline.crece::after {
+  animation: crecer 1.5s cubic-bezier(.4, 0, .2, 1) .15s both;
+}
+@keyframes crecer {
+  from { clip-path: inset(0 0 max(0px, calc(100% - var(--h0, 0px))) 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+/* La tarjeta nueva aparece cuando la enredadera ya casi llega */
+.timeline.crece .memory.nuevo { animation-delay: .9s; }
+
+
+/* ============ SALTAR A UN AÑO ============ */
+.anio { scroll-margin-top: 78px; }
+.salto {
+  position: sticky;
+  top: 10px;
+  z-index: 6;
+  display: flex;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100% - 8px);
+  margin: -14px auto 22px;
+  padding: 5px;
+  overflow-x: auto;
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  scrollbar-width: none;
+}
+.salto::-webkit-scrollbar { display: none; }
+.salto[hidden] { display: none; }
+.salto button {
+  flex: none;
+  font: inherit;
+  font-size: .86rem;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: background-color .25s ease, color .25s ease;
+}
+.salto button:hover { background: var(--pill); }
+.salto button.activo { background: var(--sage); color: #fff; }
+
+/* ============ VOLVER ARRIBA ============ */
+.arriba {
+  position: fixed;
+  right: 29px;
+  bottom: 96px;
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition: opacity .3s ease, transform .3s ease, visibility .3s;
+}
+.arriba.ver { opacity: 1; visibility: visible; transform: none; }
+
+/* ============ SIN FOTOS: BIENVENIDA Y FLECHA ============ */
+.vacio { text-align: center; padding: 8px 20px 60px; }
+.vacio[hidden] { display: none; }
+.vacio .ico { fill: var(--chispa); margin-bottom: 6px; animation: titilar 4.5s ease-in-out infinite; }
+.vacio h2 { font-size: clamp(1.5rem, 5vw, 2.1rem); }
+.vacio p { margin: 8px 0 0; color: var(--muted); font-size: 1.05rem; }
+.timeline.vacia::before, .timeline.vacia::after { display: none; }
+
+.pista {
+  position: fixed;
+  right: 20px;
+  bottom: 92px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: var(--muted);
+  pointer-events: none;
+}
+.pista[hidden] { display: none; }
+.pista span { font-family: var(--font-hand); font-size: 1.45rem; margin-right: 8px; }
+.pista svg { width: 40px; height: 70px; margin-right: 24px; animation: senalar 1.8s ease-in-out infinite; }
+@keyframes senalar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
+
+@media (max-width: 720px) {
+  .arriba { right: 21px; bottom: 84px; }
+  .pista { right: 12px; bottom: 80px; }
+  .pista svg { margin-right: 20px; }
+  .salto { margin-top: -22px; }
+}
+
+/* ============ FOTOS CON CARGA PEREZOSA ============ */
+.thumb img[loading="lazy"] { min-height: 140px; }
+
+/* ============ ELIMINANDO (animación minimalista) ============ */
+.memory.quitando .thumb { position: relative; }
+.memory.quitando .card { opacity: .5; transform: scale(.985); pointer-events: none; transition: opacity .4s ease, transform .4s ease; }
+.memory.quitando .borrar { display: none; }
+.memory.quitando .thumb::after {
+  content: "Eliminando…";
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: .78rem;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+body.revealed .memory.quitando { animation: none; opacity: 1; transform: none; }
+.memory.fuera {
+  height: 0 !important;
+  opacity: 0 !important;
+  padding-bottom: 0 !important;
+  transition: height .36s ease, opacity .25s ease, padding .36s ease;
+}
+
+
+/* ============ ACCESO: INVITADO O DUEÑO ============ */
+.roles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin: 4px 0 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.roles button {
+  font: inherit;
+  font-size: .95rem;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 8px;
+  cursor: pointer;
+  transition: background-color .25s ease, color .25s ease;
+}
+.roles button[aria-pressed="true"] { background: var(--sage); color: #fff; }
+
+/* El invitado solo mira: no ve agregar ni borrar */
+body.invitado #openAdd,
+body.invitado #fab,
+body.invitado #pista,
+body.invitado .borrar { display: none !important; }

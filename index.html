@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Prototipo</title>
+  <title>Galería</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
@@ -189,7 +189,13 @@
         <svg class="ico heart"><use href="#i-heart"/></svg>
       </div>
       <h2>Bienvenidos</h2>
-      <p class="muted">Ingresa la contraseña para ver la galería</p>
+
+      <!-- ¿Quién entra? -->
+      <div class="roles" role="group" aria-label="Tipo de acceso">
+        <button type="button" id="rolInvitado" aria-pressed="true">Invitado</button>
+        <button type="button" id="rolDueno" aria-pressed="false">Dueño</button>
+      </div>
+      <p class="muted" id="gateTexto">Ingresa la contraseña que te dio el dueño</p>
 
       <div class="field-pass">
         <input id="gatePass" type="password" placeholder="Contraseña" aria-label="Contraseña" autocomplete="off">
@@ -224,7 +230,7 @@
     </header>
 
     <section class="hero">
-      <h1>Prototipo<span class="chispas" aria-hidden="true">
+      <h1>Galería<span class="chispas" aria-hidden="true">
         <svg class="ch ch1"><use href="#i-spark"/></svg>
         <svg class="ch ch2"><use href="#i-spark"/></svg>
         <svg class="ch ch3"><use href="#i-spark"/></svg>
@@ -232,10 +238,34 @@
       <p id="aviso" class="aviso" role="status" hidden></p>
     </section>
 
+    <!-- Saltar a un año (aparece cuando hay más de uno) -->
+    <nav id="salto" class="salto" aria-label="Ir a un año" hidden></nav>
+
+    <!-- Mensaje cuando todavía no hay fotos -->
+    <div id="vacio" class="vacio" hidden>
+      <svg class="ico big" aria-hidden="true"><use href="#i-spark"/></svg>
+      <h2>Que empiece la magia</h2>
+      <p>agregando la primera foto</p>
+    </div>
+
     <ol id="timeline" class="timeline"></ol>
 
     <button type="button" id="fab" class="fab" aria-label="Agregar memoria">
       <svg class="ico"><use href="#i-plus"/></svg>
+    </button>
+
+    <!-- Flecha hacia el botón "+" (solo cuando no hay fotos) -->
+    <div id="pista" class="pista" aria-hidden="true" hidden>
+      <span>Empieza aquí</span>
+      <svg viewBox="0 0 40 70" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 4C30 12 32 36 24 58"/>
+        <path d="M14 48l10 11 9-13"/>
+      </svg>
+    </div>
+
+    <!-- Volver arriba (aparece al bajar) -->
+    <button type="button" id="arriba" class="arriba" aria-label="Volver arriba">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
     </button>
   </main>
 
