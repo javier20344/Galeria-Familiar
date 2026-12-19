@@ -73,15 +73,6 @@ const MOSTRAR_EJEMPLOS_SI_VACIO = true;
 
 const MAX_NOTA = 280;                    // caracteres máximos de una nota
 
-/* ---------- Memorias de ejemplo (solo para enseñar el diseño) ---------- */
-const EJEMPLOS = [
-  { id: "ej-1", fecha: "2027-01-14", nota: "Primeras semanas en casa, bostezos diminutos y muchos abrazos…", ilustracion: "luna" },
-  { id: "ej-2", fecha: "2027-02-14", nota: "¡Las primeras sonrisas grandes bajo el sol de la mañana!", ilustracion: "sonajero" },
-  { id: "ej-3", fecha: "2027-03-14", nota: "Durmió cinco horas seguidas. Qué pequeño explorador.", ilustracion: "medias" },
-  { id: "ej-4", fecha: "2027-04-14", nota: "Descubrió sus manitos y no las suelta.", ilustracion: "estrella" },
-  { id: "ej-5", fecha: "2027-05-14", nota: "Primera carcajada de verdad. Se nos derritió el corazón.", ilustracion: "hojas" },
-  { id: "ej-6", fecha: "2027-06-14", nota: "Medio año de vida. ¡Cuánto ha crecido!", ilustracion: "corazon" }
-].map((m) => ({ ...m, ejemplo: true }));
 
 /* ---------- Fuente de datos (único lugar a cambiar a futuro) ---------- */
 /*
