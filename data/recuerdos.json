@@ -1,12 +1,4 @@
 {
   "version": 1,
-  "memorias": [
-    {
-      "id": "a5c5b3ba-44c6-4b77-8fd9-dc8a92480e8e",
-      "fecha": "2026-12-18",
-      "nota": "dwadsa",
-      "foto": "fotos/2026/a5c5b3ba-44c6-4b77-8fd9-dc8a92480e8e.webp",
-      "creado": 1797646854771
-    }
-  ]
+  "memorias": []
 }
