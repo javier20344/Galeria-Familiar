@@ -68,9 +68,6 @@ const ADORNOS = ["osito", "patito", "conejito", "sonajero", "ovejita", "caballit
 // Mientras sea null, el Mes 1 se cuenta desde la memoria más antigua que exista.
 const FECHA_NACIMIENTO = null;           // ejemplo: "2027-03-15"
 
-// Mientras no haya ninguna memoria, se muestran estas de ejemplo; al guardar la primera desaparecen.
-const MOSTRAR_EJEMPLOS_SI_VACIO = true;
-
 const MAX_NOTA = 280;                    // caracteres máximos de una nota
 
 
@@ -91,7 +88,6 @@ async function obtenerMemorias() {
   const aviso = document.getElementById("aviso");
   aviso.hidden = !Almacen.errorLectura;
   if (Almacen.errorLectura) aviso.textContent = "No se pudo cargar la galería. Revisa tu internet y vuelve a abrir la página.";
-  if (reales.length === 0 && MOSTRAR_EJEMPLOS_SI_VACIO && !Almacen.errorLectura) return EJEMPLOS.slice();
   return reales;
 }
 
