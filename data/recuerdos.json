@@ -1,4 +1,12 @@
 {
   "version": 1,
-  "memorias": []
+  "memorias": [
+    {
+      "id": "d55fa369-2aa8-4829-aaa0-ee8dab5a4baa",
+      "fecha": "2026-12-20",
+      "nota": "Gybedk",
+      "foto": "fotos/2026/d55fa369-2aa8-4829-aaa0-ee8dab5a4baa.webp",
+      "creado": 1797774397140
+    }
+  ]
 }
