@@ -45,8 +45,8 @@ window.Seguridad = (function () {
   const ADMIN_PUBLICA = {
     kty: "EC",
     crv: "P-256",
-    x: "Y35KMg2rTWuEW5G5UtTxqMqXePbRdUixth9TVgO5caY",
-    y: "p61cBqQKIknbNfNeYEm5F0ovUqyfv74A06EQ4k_JYxY",
+    x: "uM7--Lg5x4XSUjDwHmqn-CAGwEFdQ4JNVptETXKO9II",
+    y: "AKsoCmiv4bOygXCjA-kZg9zPiECHLYcDvode_slo6TE",
   };
 
   const enc = new TextEncoder();
