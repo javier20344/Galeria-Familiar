@@ -42,7 +42,7 @@ window.Seguridad = (function () {
   // Parte PÚBLICA de la llave del administrador. La genera admin-llave.html.
   // Ejemplo: { "kty": "EC", "crv": "P-256", "x": "...", "y": "..." }
   // Si queda en null, la galería se crea SIN la puerta 4.
-  const ADMIN_PUBLICA = {"kty":"EC","crv":"P-256","x":"rR6dW1ZOtmxx8kHYM2bFlIxQNGejqp3YgHXRCOysEDo","y":"WqsRZ9WQNdCVFx1kK9FhVbgNQudbwN9EyJQ-sywM-oA"};
+  const ADMIN_PUBLICA = null;
 
   const enc = new TextEncoder();
   const dec = new TextDecoder();

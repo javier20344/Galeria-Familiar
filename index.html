@@ -191,9 +191,6 @@
   <!-- ===== PANTALLA DE CONTRASEÑA SIMPLE (respaldo si el regalo está desactivado) ===== -->
   <section id="gate" class="gate" aria-label="Acceso">
     <form id="gateForm" class="gate-card" autocomplete="off">
-      <div class="gate-icons">
-        <svg class="ico heart"><use href="#i-heart"/></svg>
-      </div>
       <h2>Bienvenidos</h2>
 
       <!-- ¿Quién entra? -->
@@ -318,6 +315,9 @@
       <textarea id="addNote" class="input" rows="3" maxlength="280" placeholder="Escribe una nota pequeña, un logro o un sentimiento… (ej. primera risa, deditos de los pies)"></textarea>
       <p class="error" id="errNota" role="alert"></p>
 
+      <p class="lbl" id="lblFigura">Figura junto a la foto</p>
+      <div id="figuras" class="figuras" role="group" aria-labelledby="lblFigura"></div>
+
       <div id="bloqueToken" hidden>
         <label class="lbl" for="addToken">Token de GitHub <span class="contador">solo la primera vez</span></label>
         <input id="addToken" type="password" class="input" autocomplete="off" spellcheck="false" placeholder="Pega aquí el token">
@@ -365,6 +365,7 @@
   <dialog id="ajustesDialog" class="dialog" aria-labelledby="ajTitulo">
     <form id="ajustesForm" class="add-card" novalidate autocomplete="off">
       <h3 id="ajTitulo"><svg class="ico"><use href="#i-gear"/></svg> Ajustes</h3>
+      <button type="button" id="ajPadresBtn" class="btn-link">Cambiar la contraseña de los padres</button>
       <p class="lbl">Contraseña de visitantes</p>
       <p class="muted" id="ajVisEstado"></p>
       <input id="ajPass" class="input" type="password" autocomplete="new-password" placeholder="Contraseña nueva para visitantes" aria-label="Contraseña de visitantes">
@@ -380,6 +381,26 @@
         <button type="button" id="ajSalir" class="btn-link">Cerrar sesión</button>
         <button type="button" id="ajCerrar" class="btn-link">Cancelar</button>
         <button type="submit" id="ajGuardar" class="btn btn-accent">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Cambiar la contraseña de los padres -->
+  <dialog id="ajPadresDialog" class="dialog" aria-labelledby="apTitulo">
+    <form id="ajPadresForm" class="add-card" novalidate autocomplete="off">
+      <h3 id="apTitulo">Contraseña de los padres</h3>
+      <input id="apActual" class="input" type="password" autocomplete="current-password" placeholder="Contraseña actual" aria-label="Contraseña actual">
+      <input id="apNueva" class="input" type="password" autocomplete="new-password" placeholder="Contraseña nueva" aria-label="Contraseña nueva">
+      <input id="apNueva2" class="input" type="password" autocomplete="new-password" placeholder="Repite la contraseña nueva" aria-label="Repite la contraseña nueva">
+      <ul class="reglas" id="apReglas" aria-live="polite"></ul>
+      <div id="apToken" hidden>
+        <label class="lbl" for="apTokenCampo">Código de subida</label>
+        <input id="apTokenCampo" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí el código">
+      </div>
+      <p class="error" id="apError" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="apCerrar" class="btn-link">Cancelar</button>
+        <button type="submit" id="apGuardar" class="btn btn-accent">Cambiar contraseña</button>
       </div>
     </form>
   </dialog>

@@ -197,6 +197,7 @@ function adornoDe(m) {
 }
 
 // Para una memoria NUEVA: uno que no se haya usado en las últimas 5, con inclinación y tamaño al azar
+let figuraElegida = null;   // null = al azar
 function elegirAdorno() {
   const usados = memoriasActuales
     .filter((m) => !m.ejemplo)
@@ -208,7 +209,7 @@ function elegirAdorno() {
   const nombre = libres[Math.floor(Math.random() * libres.length)];
   const giro = (Math.random() < 0.5 ? -1 : 1) * (3 + Math.round(Math.random() * 8));
   const escala = Math.round((0.85 + Math.random() * 0.3) * 100) / 100;
-  return { adorno: nombre, giro, escala };
+  return { adorno: figuraElegida || nombre, giro, escala };
 }
 
 let memoriasActuales = [];
@@ -784,6 +785,64 @@ document.getElementById("ajSalir").addEventListener("click", async () => {
   location.reload();
 });
 
+/* -- Cambiar la contraseña de los padres (desde Ajustes) -- */
+const apDialog = document.getElementById("ajPadresDialog");
+const apForm = document.getElementById("ajPadresForm");
+const apActual = document.getElementById("apActual");
+const apNueva = document.getElementById("apNueva");
+const apNueva2 = document.getElementById("apNueva2");
+const apError = document.getElementById("apError");
+const apToken = document.getElementById("apToken");
+const apTokenCampo = document.getElementById("apTokenCampo");
+const apGuardar = document.getElementById("apGuardar");
+const revisarAp = ponerReglas(document.getElementById("apReglas"), apNueva, apNueva2, null);
+
+document.getElementById("ajPadresBtn").addEventListener("click", () => {
+  apActual.value = apNueva.value = apNueva2.value = apTokenCampo.value = "";
+  apError.textContent = "";
+  apToken.hidden = !Almacen.necesitaToken();
+  revisarAp();
+  ajDialog.close();
+  apDialog.showModal();
+});
+document.getElementById("apCerrar").addEventListener("click", () => apDialog.close());
+cerrarAlTocarFuera(apDialog);
+
+apForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  apError.textContent = "";
+  if (!apActual.value) { apError.textContent = "Escribe tu contraseña actual."; return; }
+  if (!revisarAp()) { apError.textContent = "La contraseña nueva no cumple los requisitos."; return; }
+  apGuardar.disabled = true;
+  const texto = apGuardar.textContent;
+  apGuardar.textContent = "Guardando…";
+  try {
+    try { await Seguridad.abrirPadres(llavesRemotas, apActual.value); }
+    catch (x) { throw new Error("La contraseña actual no es correcta."); }
+    if (llavesRemotas.visitantes) {
+      let igual = false;
+      try { await Seguridad.abrirVisitantes(llavesRemotas, apNueva.value); igual = true; } catch (x) { /* distinta: bien */ }
+      if (igual) throw new Error("Debe ser distinta a la contraseña de visitantes.");
+    }
+    if (Almacen.necesitaToken()) {
+      if (!apTokenCampo.value.trim()) throw new Error("Pega el código de subida para guardar el cambio.");
+      Almacen.guardarToken(apTokenCampo.value);
+    }
+    const nuevas = await Seguridad.cambiarPadres(llavesRemotas, Almacen.llaveMaestra(), apNueva.value);
+    await Almacen.guardarLlaves(nuevas);
+    llavesRemotas = nuevas;
+    apDialog.close();
+    mostrarAviso("Contraseña de los padres cambiada.");
+    setTimeout(() => { const a = document.getElementById("aviso"); if (a.textContent.startsWith("Contraseña de los padres")) a.hidden = true; }, 4000);
+  } catch (err) {
+    apError.textContent = err.message || "No se pudo guardar.";
+    if (err.codigo === "token") apToken.hidden = false;
+  } finally {
+    apGuardar.disabled = false;
+    apGuardar.textContent = texto;
+  }
+});
+
 /* ---------- Cambiar tema (crema / oscuro) ---------- */
 document.getElementById("themeBtn").addEventListener("click", () => {
   html.dataset.theme = html.dataset.theme === "cream" ? "dark" : "cream";
@@ -853,7 +912,22 @@ function actualizarToken() {
   botonOlvidar.hidden = !(Almacen.modo === "github" && Almacen.tieneToken());
 }
 
+/* Selector de figura: "Al azar" o una de las 8 */
+const cajaFiguras = document.getElementById("figuras");
+function marcarFigura(nombre) {
+  figuraElegida = nombre;
+  cajaFiguras.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.figura || null) === nombre)));
+}
+cajaFiguras.innerHTML =
+  `<button type="button" class="figura azar" data-figura="" aria-pressed="true">Al azar</button>` +
+  ADORNOS.map((n) => `<button type="button" class="figura" data-figura="${n}" aria-pressed="false" aria-label="${n}" title="${n}"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#a-${n}"/></svg></button>`).join("");
+cajaFiguras.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b) marcarFigura(b.dataset.figura || null);
+});
+
 function limpiarFormulario() {
+  marcarFigura(null);
   elegirArchivo(null);
   campoFoto.value = "";
   campoFecha.value = "";
