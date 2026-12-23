@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Galería</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="CSS/style.css">
+</head>
+<body class="is-locked">
+
+  <!-- ===== Iconos, adornos y hojas reutilizables ===== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- Íconos -->
+      <symbol id="i-lock" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="11" width="14" height="10" rx="2"/>
+          <path d="M8 11V8a4 4 0 0 1 8 0v3"/>
+        </g>
+      </symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+        </g>
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </g>
+      </symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/>
+          <circle cx="12" cy="13" r="3.5"/>
+        </g>
+      </symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24">
+        <path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.400-7 10-7 10z" fill="currentColor" opacity=".85"/>
+      </symbol>
+      <!-- Chispa de cuatro puntas (título, formulario y estrellas del cielo) -->
+      <symbol id="i-spark" viewBox="0 0 24 24">
+        <path d="M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z"/>
+      </symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.400 15a1.700 1.700 0 0 0 .3 1.800l.1.100a2 2 0 1 1-2.800 2.800l-.1-.1a1.700 1.700 0 0 0-1.800-.3 1.700 1.700 0 0 0-1 1.500V21a2 2 0 1 1-4 0v-.1a1.700 1.700 0 0 0-1.100-1.500 1.700 1.700 0 0 0-1.800.3l-.1.1a2 2 0 1 1-2.800-2.800l.1-.1a1.700 1.700 0 0 0 .3-1.800 1.700 1.700 0 0 0-1.500-1H3a2 2 0 1 1 0-4h.1a1.700 1.700 0 0 0 1.500-1.100 1.700 1.700 0 0 0-.3-1.800l-.1-.1a2 2 0 1 1 2.800-2.800l.1.100a1.700 1.700 0 0 0 1.800.3H9a1.700 1.700 0 0 0 1-1.500V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 1 1.500 1.700 1.700 0 0 0 1.800-.3l.1-.1a2 2 0 1 1 2.800 2.800l-.1.100a1.700 1.700 0 0 0-.3 1.800V9a1.700 1.700 0 0 0 1.500 1H21a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"/>
+        </g>
+      </symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"/>
+        </g>
+      </symbol>
+
+      <!-- Animalitos y juguetes SIN género (crema, salvia, amarillo suave, terracota) -->
+      <symbol id="a-osito" viewBox="0 0 100 100">
+        <ellipse cx="50" cy="86" rx="24" ry="14" fill="#d6b595"/>
+        <circle cx="28" cy="28" r="11" fill="#d6b595"/><circle cx="72" cy="28" r="11" fill="#d6b595"/>
+        <circle cx="28" cy="28" r="5.500" fill="#efdcc6"/><circle cx="72" cy="28" r="5.500" fill="#efdcc6"/>
+        <circle cx="50" cy="50" r="28" fill="#d6b595"/>
+        <ellipse cx="50" cy="60" rx="13" ry="10" fill="#f1e1cd"/>
+        <ellipse cx="50" cy="56" rx="4.500" ry="3.200" fill="#5b4639"/>
+        <path d="M50 59v4M44 65q6 4 12 0" stroke="#5b4639" stroke-width="1.800" fill="none" stroke-linecap="round"/>
+        <circle cx="38" cy="45" r="2.600" fill="#5b4639"/><circle cx="62" cy="45" r="2.600" fill="#5b4639"/>
+      </symbol>
+
+      <symbol id="a-patito" viewBox="0 0 100 100">
+        <path d="M18 62q-8-6-10-16 8 2 14 8z" fill="#efd59a"/>
+        <ellipse cx="46" cy="68" rx="32" ry="22" fill="#f1d98f"/>
+        <circle cx="68" cy="38" r="17" fill="#f1d98f"/>
+        <path d="M82 36q12 2 12 6-2 5-12 4z" fill="#dfa66a"/>
+        <circle cx="72" cy="33" r="2.400" fill="#5b4639"/>
+        <ellipse cx="42" cy="68" rx="15" ry="10" fill="#e6c576" transform="rotate(-12 42 68)"/>
+        <path d="M10 93q10-6 20 0t20 0t20 0t20 0" stroke="#a8bba2" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </symbol>
+
+      <symbol id="a-conejito" viewBox="0 0 100 100">
+        <g fill="#f3e9d8" stroke="#d8c3a5" stroke-width="1.600">
+          <ellipse cx="50" cy="90" rx="22" ry="12"/>
+          <ellipse cx="38" cy="26" rx="8" ry="22" transform="rotate(-8 38 26)"/>
+          <ellipse cx="62" cy="26" rx="8" ry="22" transform="rotate(8 62 26)"/>
+          <circle cx="50" cy="62" r="24"/>
+        </g>
+        <ellipse cx="38" cy="27" rx="3.800" ry="15" fill="#e8c8b5" transform="rotate(-8 38 27)"/>
+        <ellipse cx="62" cy="27" rx="3.800" ry="15" fill="#e8c8b5" transform="rotate(8 62 27)"/>
+        <circle cx="41" cy="58" r="2.600" fill="#5b4639"/><circle cx="59" cy="58" r="2.600" fill="#5b4639"/>
+        <ellipse cx="50" cy="66" rx="3.600" ry="2.600" fill="#d89c86"/>
+        <path d="M50 68.600v3.600M45 73q5 3.500 10 0" stroke="#5b4639" stroke-width="1.600" fill="none" stroke-linecap="round"/>
+        <circle cx="34" cy="68" r="4" fill="#efc9b8" opacity=".6"/><circle cx="66" cy="68" r="4" fill="#efc9b8" opacity=".6"/>
+      </symbol>
+
+      <symbol id="a-ovejita" viewBox="0 0 100 100">
+        <rect x="36" y="82" width="6" height="12" rx="3" fill="#8c6f5d"/>
+        <rect x="58" y="82" width="6" height="12" rx="3" fill="#8c6f5d"/>
+        <g fill="#f7f0e3" stroke="#d8c3a5" stroke-width="2.400">
+          <circle cx="30" cy="58" r="14"/><circle cx="70" cy="58" r="14"/><circle cx="38" cy="38" r="14"/>
+          <circle cx="62" cy="38" r="14"/><circle cx="50" cy="32" r="14"/><circle cx="32" cy="74" r="12"/>
+          <circle cx="68" cy="74" r="12"/><circle cx="50" cy="76" r="14"/>
+        </g>
+        <g fill="#f7f0e3">
+          <circle cx="30" cy="58" r="14"/><circle cx="70" cy="58" r="14"/><circle cx="38" cy="38" r="14"/>
+          <circle cx="62" cy="38" r="14"/><circle cx="50" cy="32" r="14"/><circle cx="32" cy="74" r="12"/>
+          <circle cx="68" cy="74" r="12"/><circle cx="50" cy="76" r="14"/>
+        </g>
+        <ellipse cx="33" cy="56" rx="8" ry="4.500" fill="#d2b793" transform="rotate(-25 33 56)"/>
+        <ellipse cx="67" cy="56" rx="8" ry="4.500" fill="#d2b793" transform="rotate(25 67 56)"/>
+        <ellipse cx="50" cy="60" rx="14" ry="16" fill="#d2b793"/>
+        <circle cx="50" cy="44" r="11" fill="#f7f0e3" stroke="#d8c3a5" stroke-width="1.400"/>
+        <circle cx="44" cy="57" r="2.400" fill="#5b4639"/><circle cx="56" cy="57" r="2.400" fill="#5b4639"/>
+        <ellipse cx="50" cy="65" rx="3" ry="2.200" fill="#5b4639"/>
+      </symbol>
+
+      <symbol id="a-elefante" viewBox="0 0 100 100">
+        <circle cx="26" cy="46" r="18" fill="#c3cdbd"/><circle cx="74" cy="46" r="18" fill="#c3cdbd"/>
+        <circle cx="26" cy="46" r="10" fill="#dfe6d9"/><circle cx="74" cy="46" r="10" fill="#dfe6d9"/>
+        <circle cx="50" cy="48" r="26" fill="#d3dccd"/>
+        <path d="M50 62c0 24 16 24 14 10" fill="none" stroke="#b4c0ad" stroke-width="14" stroke-linecap="round"/>
+        <path d="M50 62c0 24 16 24 14 10" fill="none" stroke="#d3dccd" stroke-width="11" stroke-linecap="round"/>
+        <circle cx="40" cy="44" r="2.800" fill="#5b4639"/><circle cx="60" cy="44" r="2.800" fill="#5b4639"/>
+        <circle cx="34" cy="54" r="4" fill="#efc9b8" opacity=".55"/><circle cx="66" cy="54" r="4" fill="#efc9b8" opacity=".55"/>
+      </symbol>
+
+      <symbol id="a-sonajero" viewBox="0 0 100 100">
+        <circle cx="50" cy="91" r="7" fill="none" stroke="#cfa98a" stroke-width="4"/>
+        <path d="M50 84V54" stroke="#cfa98a" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="50" cy="34" r="22" fill="#f1d98f"/>
+        <path d="M32 28h36M30 38h40" stroke="#fbf4e8" stroke-width="4.500" stroke-linecap="round" opacity=".85"/>
+        <circle cx="42" cy="21" r="2" fill="#fff" opacity=".7"/>
+      </symbol>
+
+      <symbol id="a-caballito" viewBox="0 0 100 100">
+        <path d="M10 82q40 26 80 0" fill="none" stroke="#cfa98a" stroke-width="6" stroke-linecap="round"/>
+        <path d="M32 64L27 89M66 64L73 89" stroke="#cfa98a" stroke-width="5" stroke-linecap="round"/>
+        <path d="M25 54q-14 4-12 20" fill="none" stroke="#cf9a82" stroke-width="5" stroke-linecap="round"/>
+        <g fill="#efe0c8" stroke="#d8c3a5" stroke-width="1.600">
+          <ellipse cx="72" cy="40" rx="9" ry="17" transform="rotate(20 72 40)"/>
+          <rect x="24" y="46" width="52" height="24" rx="12"/>
+          <ellipse cx="83" cy="24" rx="12" ry="8" transform="rotate(28 83 24)"/>
+          <path d="M72 15l1-9 7 6z"/>
+        </g>
+        <path d="M67 20q-8 8-4 22" fill="none" stroke="#cf9a82" stroke-width="5" stroke-linecap="round"/>
+        <rect x="42" y="43" width="16" height="7" rx="3" fill="#a8bba2"/>
+        <circle cx="85" cy="22" r="1.800" fill="#5b4639"/>
+      </symbol>
+
+      <symbol id="a-bloques" viewBox="0 0 100 100">
+        <rect x="12" y="62" width="30" height="30" rx="4" fill="#a8bba2"/>
+        <rect x="46" y="62" width="30" height="30" rx="4" fill="#f1d98f"/>
+        <rect x="29" y="30" width="30" height="30" rx="4" fill="#e3bba6"/>
+        <circle cx="27" cy="77" r="6" fill="#fbf4e8"/>
+        <path d="M61 70l7 12H54z" fill="#fbf4e8"/>
+        <rect x="37" y="38" width="14" height="14" rx="2" fill="#fbf4e8"/>
+      </symbol>
+
+      <!-- Racimo de hojas que va bajo cada tarjeta (generado) -->
+      <symbol id="ramo" viewBox="0 0 260 72">
+        <path d="M6 22C70 46 190 46 254 20" fill="none" stroke="#7f957a" stroke-width="2.4" stroke-linecap="round"/>
+        <g transform="translate(11.9 24.1) rotate(88.5) scale(0.80)"><path d="M0 0H5" stroke="#7f957a" stroke-width="1" fill="none"/><ellipse cx="13" cy="0" rx="9" ry="7.5" fill="#9db39a"/></g>
+        <g transform="translate(22.6 27.4) rotate(76.5) scale(1.12)"><path d="M0 0C5-7 17-7 24 0C17 7 5 7 0 0Z" fill="#8fa58a"/><path d="M1 0H21" stroke="#7f957a" stroke-width=".7" opacity=".7"/></g>
+        <g transform="translate(34.0 30.2) rotate(-43.0) scale(0.71)"><path d="M0 0C5-7 17-7 24 0C17 7 5 7 0 0Z" fill="#b4c5ad"/><path d="M1 0H21" stroke="#7f957a" stroke-width=".7" opacity=".7"/></g>
+        <g transform="translate(46.1 32.8) rotate(104.4) scale(0.74)"><path d="M0 0H5" stroke="#7f957a" stroke-width="1" fill="none"/><ellipse cx="13" cy="0" rx="9" ry="7.5" fill="#e6d3b3"/></g>
+        <g transform="translate(58.7 34.9) rotate(81.7) scale(0.82)"><path d="M0 0H5" stroke="#7f957a" stroke-width="1" fill="none"/><ellipse cx="13" cy="0" rx="9" ry="7.5" fill="#8fa58a"/></g>
+        <g transform="translate(71.8 36.6) rotate(48.2) scale(0.67)"><path d="M0 0C5-7 17-7 24 0C17 7 5 7 0 0Z" fill="#b4c5ad"/><path d="M1 0H21" stroke="#7f957a" stroke-width=".7" opacity=".7"/></g>
+        <g transform="translate(85.2 38.0) rotate(-31.7) scale(1.17)"><path d="M0 0C5-7 17-7 24 0C17 7 5 7 0 0Z" fill="#9db39a"/><path d="M1 0H21" stroke="#7f957a" stroke-width=".7" opacity=".7"/></g>
+        <g transform="translate(99.0 39.0) rotate(87.4) scale(0.54)"><path d="M0 0H5" stroke="#7f957a" stroke-width="1" fill="none"/><ellipse cx="13" cy="0" rx="9" ry="7.5" fill="#8fa58a"/></g>
+        <g transform="translate(112.9 39.6) rotate(65.5) scale(0.64)"><path d="M0 0H5" stroke="#7f957a" stroke-width="1" fill="none"/><ellipse cx="13" cy="0" rx="9" ry="7.5" fill="#dcc7a4"/></g>
+        <g transform="translate(127.0 39.8) rotate(63.6) scale(1.09)"><path d="M0 0C5-7 17-7 24 0C17 7 5 7 0 0Z" fill="#9db39a"/><path d="M1 0H21" stroke="#7f957a" stroke-width=".7" opacity=".7"/></g>
+        <g transform="translate(141.0 39.6) rotate(-56.0) scale(0.66)"><path d="M0 0C5-7 17-7 24 0C17 7 5 7 0 0Z" fill="#8fa58a"/><path d="M1 0H21" stroke="#7f957a" stroke-width=".7" opacity=".7"/></g>
+        <g transform="translate(155.0 39.0) rotate(86.5) scale(0.61)"><path d="M0 0H5" stroke="#7f957a" stroke-width="1" fill="none"/><ellipse cx="13" cy="0" rx="9" ry="7.5" fill="#b4c5ad"/></g>
+        <g transform="translate(168.9 38.0) rotate(73.9) scale(0.83)"><path d="M0 0H5" stroke="#7f957a" stroke-width="1" fill="none"/><ellipse cx="13" cy="0" rx="9" ry="7.5" fill="#9db39a"/></g>
+        <g transform="translate(182.5 36.7) rotate(33.4) scale(0.56)"><path d="M0 0C5-7 17-7 24 0C17 7 5 7 0 0Z" fill="#e6d3b3"/><path d="M1 0H21" stroke="#7f957a" stroke-width=".7" opacity=".7"/></g>
+        <g transform="translate(195.7 34.9) rotate(-47.5) scale(1.03)"><path d="M0 0C5-7 17-7 24 0C17 7 5 7 0 0Z" fill="#b4c5ad"/><path d="M1 0H21" stroke="#7f957a" stroke-width=".7" opacity=".7"/></g>
+        <g transform="translate(208.5 32.7) rotate(78.0) scale(0.56)"><path d="M0 0H5" stroke="#7f957a" stroke-width="1" fill="none"/><ellipse cx="13" cy="0" rx="9" ry="7.5" fill="#9db39a"/></g>
+        <g transform="translate(220.9 30.2) rotate(46.1) scale(0.50)"><path d="M0 0H5" stroke="#7f957a" stroke-width="1" fill="none"/><ellipse cx="13" cy="0" rx="9" ry="7.5" fill="#8fa58a"/></g>
+        <g transform="translate(232.6 27.2) rotate(48.3) scale(1.02)"><path d="M0 0C5-7 17-7 24 0C17 7 5 7 0 0Z" fill="#b4c5ad"/><path d="M1 0H21" stroke="#7f957a" stroke-width=".7" opacity=".7"/></g>
+        <g transform="translate(243.6 23.8) rotate(-69.8) scale(0.66)"><path d="M0 0C5-7 17-7 24 0C17 7 5 7 0 0Z" fill="#dcc7a4"/><path d="M1 0H21" stroke="#7f957a" stroke-width=".7" opacity=".7"/></g>
+        <g transform="translate(253.8 20.1) rotate(63.2) scale(0.48)"><path d="M0 0H5" stroke="#7f957a" stroke-width="1" fill="none"/><ellipse cx="13" cy="0" rx="9" ry="7.5" fill="#8fa58a"/></g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- ===== PANTALLA DE CONTRASEÑA SIMPLE (respaldo si el regalo está desactivado) ===== -->
+  <section id="gate" class="gate" aria-label="Acceso">
+    <form id="gateForm" class="gate-card" autocomplete="off">
+      <h2>Bienvenidos</h2>
+
+      <!-- ¿Quién entra? -->
+      <div class="roles" role="group" aria-label="Tipo de acceso">
+        <button type="button" id="rolInvitado" aria-pressed="true">Invitado</button>
+        <button type="button" id="rolDueno" aria-pressed="false">Padres</button>
+      </div>
+      <p class="muted" id="gateTexto">Ingresa la contraseña que te dieron los padres</p>
+
+      <div class="field-pass">
+        <input id="gatePass" type="password" placeholder="Contraseña" aria-label="Contraseña" autocomplete="off">
+        <button type="button" id="togglePass" class="icon-btn" aria-label="Mostrar u ocultar contraseña">
+          <svg class="ico"><use href="#i-eye"/></svg>
+        </button>
+      </div>
+
+      <p class="error" id="gateError" role="alert"></p>
+
+      <button type="submit" class="btn btn-rose">Entrar</button>
+      <button type="button" id="olvide" class="btn-link" hidden>Olvidé mi contraseña</button>
+    </form>
+  </section>
+
+  <!-- ===== GALERÍA ===== -->
+  <main id="gallery" class="gallery" aria-hidden="true">
+    <header class="topbar">
+      <button type="button" id="themeBtn" class="pill">
+        <svg class="ico"><use href="#i-sun"/></svg>
+        <span>Cambiar tema</span>
+      </button>
+
+      <div class="topbar-right">
+        <!-- Ajustes: solo padres, solo modo seguro (contraseña de visitantes, cerrar sesión) -->
+        <button type="button" id="openAjustes" class="pill" hidden>
+          <svg class="ico"><use href="#i-gear"/></svg>
+          <span>Ajustes</span>
+        </button>
+        <!-- Candado decorativo: no hace nada (idea futura: revelar niño o niña) -->
+        <button type="button" class="pill pill-secret" aria-disabled="true" tabindex="-1">
+          <svg class="ico"><use href="#i-lock"/></svg>
+          <span>Secreto disponible el xx/xx/xx</span>
+        </button>
+        <span class="pill-wrap">
+          <button type="button" id="openAdd" class="pill pill-accent">
+            <svg class="ico"><use href="#i-plus"/></svg>
+            <span>Agregar memoria</span>
+          </button>
+          <!-- Flecha hacia este botón (solo cuando no hay fotos) -->
+          <span id="pistaBoton" class="pista-boton" aria-hidden="true" hidden>
+            <svg viewBox="0 0 40 70" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 4C30 12 32 36 24 58"/>
+              <path d="M14 48l10 11 9-13"/>
+            </svg>
+            <span>Aquí</span>
+          </span>
+        </span>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>Galería<span class="chispas" aria-hidden="true">
+        <svg class="ch ch1"><use href="#i-spark"/></svg>
+        <svg class="ch ch2"><use href="#i-spark"/></svg>
+        <svg class="ch ch3"><use href="#i-spark"/></svg>
+      </span></h1>
+      <p id="aviso" class="aviso" role="status" hidden></p>
+    </section>
+
+    <!-- Saltar a un año (aparece cuando hay más de uno) -->
+    <nav id="salto" class="salto" aria-label="Ir a un año" hidden></nav>
+
+    <!-- Mensaje cuando todavía no hay fotos -->
+    <div id="vacio" class="vacio" hidden>
+      <svg class="ico big" aria-hidden="true"><use href="#i-spark"/></svg>
+      <h2>Que empiece la magia</h2>
+      <p>agregando la primera foto</p>
+    </div>
+
+    <ol id="timeline" class="timeline"></ol>
+
+    <button type="button" id="fab" class="fab" aria-label="Agregar memoria">
+      <svg class="ico"><use href="#i-plus"/></svg>
+    </button>
+
+    <!-- Flecha hacia el botón "+" (solo cuando no hay fotos) -->
+    <div id="pista" class="pista" aria-hidden="true" hidden>
+      <span>Empieza aquí</span>
+      <svg viewBox="0 0 40 70" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 4C30 12 32 36 24 58"/>
+        <path d="M14 48l10 11 9-13"/>
+      </svg>
+    </div>
+
+    <!-- Volver arriba (aparece al bajar) -->
+    <button type="button" id="arriba" class="arriba" aria-label="Volver arriba">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+    </button>
+  </main>
+
+  <!-- ===== FORMULARIO: AGREGAR MEMORIA ===== -->
+  <dialog id="addDialog" class="dialog" aria-labelledby="addTitulo">
+    <form id="addForm" class="add-card" novalidate>
+      <h3 id="addTitulo"><svg class="ico"><use href="#i-spark"/></svg> Agregar memoria</h3>
+
+      <label class="lbl" id="lblFoto">Foto</label>
+      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-labelledby="lblFoto">
+        <img id="addPreview" class="preview" alt="Vista previa de la foto" hidden>
+        <div id="dropTexto">
+          <svg class="ico big"><use href="#i-camera"/></svg>
+          <p>Arrastra tu foto aquí o toca para buscarla</p>
+          <p class="tiny muted">Admite JPG, PNG y WebP (hasta 20 MB)</p>
+        </div>
+      </div>
+      <input id="addFoto" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      <p class="error" id="errFoto" role="alert"></p>
+
+      <label class="lbl" for="addDate">Fecha</label>
+      <input id="addDate" type="date" class="input">
+      <p class="error" id="errFecha" role="alert"></p>
+
+      <label class="lbl" for="addNote">Nota de la memoria <span class="contador" id="contador">0/280</span></label>
+      <textarea id="addNote" class="input" rows="3" maxlength="280" placeholder="Escribe una nota pequeña, un logro o un sentimiento… (ej. primera risa, deditos de los pies)"></textarea>
+      <p class="error" id="errNota" role="alert"></p>
+
+      <p class="lbl" id="lblFigura">Figura junto a la foto</p>
+      <div id="figuras" class="figuras" role="group" aria-labelledby="lblFigura"></div>
+
+      <div id="bloqueToken" hidden>
+        <label class="lbl" for="addToken">Token de GitHub <span class="contador">solo la primera vez</span></label>
+        <input id="addToken" type="password" class="input" autocomplete="off" spellcheck="false" placeholder="Pega aquí el token">
+        <p class="tiny muted">Se guarda solo en este dispositivo. Nunca se sube a la página.</p>
+        <p class="error" id="errToken" role="alert"></p>
+      </div>
+
+      <p class="error" id="errGeneral" role="alert"></p>
+
+      <div class="actions">
+        <button type="button" id="olvidarToken" class="btn-link" hidden>Olvidar token</button>
+        <button type="button" id="cancelAdd" class="btn-link">Cancelar</button>
+        <button type="submit" id="guardarAdd" class="btn btn-accent">Guardar memoria</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== OLVIDÉ MI CONTRASEÑA (padres) ===== -->
+  <dialog id="recDialog" class="dialog" aria-labelledby="recTitulo">
+    <form id="recForm" class="add-card" novalidate autocomplete="off">
+      <h3 id="recTitulo">Recuperar el acceso</h3>
+      <div data-rec="a">
+        <p class="muted">Escribe la clave de recuperación (24 símbolos) o la llave de emergencia de tu amigo secreto (52 símbolos).</p>
+        <input id="recClave" class="input" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="Clave de recuperación o llave de emergencia">
+      </div>
+      <div data-rec="b" hidden>
+        <p class="muted">Listo. Crea una contraseña nueva para los padres.</p>
+        <input id="recPass" class="input" type="password" autocomplete="new-password" placeholder="Contraseña nueva" aria-label="Contraseña nueva">
+        <input id="recPass2" class="input" type="password" autocomplete="new-password" placeholder="Repite la contraseña" aria-label="Repite la contraseña">
+        <ul class="reglas" id="recReglas" aria-live="polite"></ul>
+        <div id="recToken" hidden>
+          <label class="lbl" for="recTokenCampo">Código de subida</label>
+          <input id="recTokenCampo" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí el código">
+        </div>
+      </div>
+      <p class="error" id="recError" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="recCancelar" class="btn-link">Cancelar</button>
+        <button type="submit" id="recBoton" class="btn btn-accent">Continuar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== AJUSTES (padres) ===== -->
+  <dialog id="ajustesDialog" class="dialog" aria-labelledby="ajTitulo">
+    <form id="ajustesForm" class="add-card" novalidate autocomplete="off">
+      <h3 id="ajTitulo"><svg class="ico"><use href="#i-gear"/></svg> Ajustes</h3>
+      <button type="button" id="ajPadresBtn" class="btn-link">Cambiar la contraseña de los padres</button>
+      <p class="lbl">Contraseña de visitantes</p>
+      <p class="muted" id="ajVisEstado"></p>
+      <input id="ajPass" class="input" type="password" autocomplete="new-password" placeholder="Contraseña nueva para visitantes" aria-label="Contraseña de visitantes">
+      <input id="ajPass2" class="input" type="password" autocomplete="new-password" placeholder="Repite la contraseña" aria-label="Repite la contraseña de visitantes">
+      <ul class="reglas" id="ajReglas" aria-live="polite"></ul>
+      <div id="ajToken" hidden>
+        <label class="lbl" for="ajTokenCampo">Código de subida</label>
+        <input id="ajTokenCampo" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí el código">
+      </div>
+      <p class="error" id="ajError" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="ajQuitar" class="btn-link" hidden>Quitar contraseña</button>
+        <button type="button" id="ajSalir" class="btn-link">Cerrar sesión</button>
+        <button type="button" id="ajCerrar" class="btn-link">Cancelar</button>
+        <button type="submit" id="ajGuardar" class="btn btn-accent">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Cambiar la contraseña de los padres -->
+  <dialog id="ajPadresDialog" class="dialog" aria-labelledby="apTitulo">
+    <form id="ajPadresForm" class="add-card" novalidate autocomplete="off">
+      <h3 id="apTitulo">Contraseña de los padres</h3>
+      <input id="apActual" class="input" type="password" autocomplete="current-password" placeholder="Contraseña actual" aria-label="Contraseña actual">
+      <input id="apNueva" class="input" type="password" autocomplete="new-password" placeholder="Contraseña nueva" aria-label="Contraseña nueva">
+      <input id="apNueva2" class="input" type="password" autocomplete="new-password" placeholder="Repite la contraseña nueva" aria-label="Repite la contraseña nueva">
+      <ul class="reglas" id="apReglas" aria-live="polite"></ul>
+      <div id="apToken" hidden>
+        <label class="lbl" for="apTokenCampo">Código de subida</label>
+        <input id="apTokenCampo" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí el código">
+      </div>
+      <p class="error" id="apError" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="apCerrar" class="btn-link">Cancelar</button>
+        <button type="submit" id="apGuardar" class="btn btn-accent">Cambiar contraseña</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== VISOR: foto ampliada ===== -->
+  <dialog id="visor" class="visor" aria-label="Foto ampliada">
+    <button type="button" id="cerrarVisor" class="visor-x" aria-label="Cerrar">&#10005;</button>
+    <figure>
+      <img id="visorImg" alt="">
+      <figcaption id="visorPie"></figcaption>
+    </figure>
+  </dialog>
+
+  <!-- ===== SCRIPTS (el orden importa) ===== -->
+  <script src="js/seguridad.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/fotos.js"></script>
+  <script src="js/cielo.js"></script>
+  <script src="js/globos.js"></script>
+
+  <!-- REGALO DE LA PRIMERA VEZ.
+       Cuando los papás ya lo hayan visto, para DESACTIVARLO borra o comenta SOLO la
+       línea de abajo y sube el cambio a GitHub. La página funciona igual sin él. -->
+  <script src="js/regalo.js"></script>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
