@@ -9,8 +9,11 @@
        <script src="js/regalo.js"></script>
    y sube el cambio a GitHub. Nada más depende de este archivo.
 
-   PROTOTIPO: la contraseña no se guarda ni se valida (el
-   cifrado real viene al final, ver js/seguridad.js).
+   Con configurar (modo GitHub) el regalo CREA la galería de verdad: contraseña de los
+   padres, contraseña de visitantes (opcional), código de subida y clave de recuperación.
+   Sin configurar (modo local de pruebas) solo enseña el recorrido.
+   Después de que los padres lo abran y suban la primera foto, se puede quitar la línea de
+   regalo.js de index.html: en modo GitHub solo aparece mientras la galería no está creada.
    ===================================================== */
 (function () {
   "use strict";
@@ -67,17 +70,49 @@
           <input id="rgPass2" type="password" placeholder="Repite la contraseña" autocomplete="new-password" aria-label="Repite la contraseña">
         </div>
 
-        <!-- REQUISITOS DE CONTRASEÑA (desactivados en el prototipo; ver "Paso 2" más abajo)
         <ul class="reglas" aria-live="polite"></ul>
-        -->
 
-        <!-- Para reactivar los requisitos, este botón vuelve a llevar el atributo disabled -->
-        <button type="submit" class="btn btn-accent">Continuar</button>
+        <button type="submit" class="btn btn-accent" disabled>Continuar</button>
       </form>
+
+      <form class="paso paso-visit tarjeta" novalidate autocomplete="off">
+        <h2>Contraseña para visitantes</h2>
+        <p class="muted">Es la que darás a familiares y amigos para que solo puedan mirar. Puedes crearla ahora o después, desde Ajustes.</p>
+
+        <div class="field-pass">
+          <input id="rgVis" type="password" placeholder="Contraseña de visitantes" autocomplete="new-password" aria-label="Contraseña de visitantes">
+          <button type="button" class="icon-btn" data-ver-vis aria-label="Mostrar u ocultar contraseña">
+            <svg class="ico"><use href="#i-eye"/></svg>
+          </button>
+        </div>
+        <div class="field-pass">
+          <input id="rgVis2" type="password" placeholder="Repite la contraseña" autocomplete="new-password" aria-label="Repite la contraseña de visitantes">
+        </div>
+        <ul class="reglas" aria-live="polite"></ul>
+
+        <button type="submit" class="btn btn-accent" disabled>Continuar</button>
+        <button type="button" class="btn-link" data-omitir>Omitir por ahora</button>
+      </form>
+
+      <form class="paso paso-token tarjeta" novalidate autocomplete="off">
+        <h2 data-titulo-token>Crear la galería</h2>
+        <p class="muted" data-texto-token>Necesitamos el código de subida (te lo da tu amigo secreto). Se guarda solo en este dispositivo.</p>
+        <div class="field-pass" data-campo-token>
+          <input id="rgToken" type="password" placeholder="Código de subida" autocomplete="off" spellcheck="false" aria-label="Código de subida">
+        </div>
+        <p class="error" data-error-token role="alert"></p>
+        <button type="submit" class="btn btn-accent">Crear la galería</button>
+      </form>
+
+      <div class="paso paso-creando tarjeta">
+        <h2>Creando la galería…</h2>
+        <p class="muted">Un momento, estamos cerrando todo con llave.</p>
+      </div>
 
       <div class="paso paso-recuperacion tarjeta">
         <h2>Tu clave de recuperación</h2>
         <p class="muted">Guarda esto, es más importante que la contraseña, porque sin ella se jodió todo, jefe.</p>
+        <p class="tiny muted">Guárdala en dos lugares. Si se pierden la contraseña y esta clave, las fotos no se pueden recuperar.</p>
 
         <p class="codigo" data-codigo></p>
 
@@ -99,7 +134,7 @@
     },
 
     /** Muestra el regalo y llama a alTerminar() cuando se debe abrir la galería. */
-    iniciar(alTerminar) {
+    iniciar(alTerminar, configurar) {
       const raiz = document.createElement("section");
       raiz.className = "regalo";
       raiz.dataset.paso = "caja";
@@ -147,32 +182,25 @@
         q("#rgPass").focus();
       });
 
+      function ponerReglas(form, p1, p2, distintaDe) {
+        const lista = form.querySelector(".reglas");
+        const boton = form.querySelector("button[type=submit]");
+        const revisar = () => {
+          const reglas = S.reglasContrasena(p1.value, p2.value, distintaDe ? distintaDe() : undefined);
+          lista.innerHTML = reglas.map((r) => `<li class="${r.cumple ? "ok" : ""}">${r.texto}</li>`).join("");
+          boton.disabled = !reglas.every((r) => r.cumple);
+        };
+        p1.addEventListener("input", revisar);
+        p2.addEventListener("input", revisar);
+        revisar();
+      }
+
       const formClave = q(".paso-clave");
       const pass1 = q("#rgPass");
       const pass2 = q("#rgPass2");
       const botonClave = formClave.querySelector("button[type=submit]");
 
-      /* ===== REQUISITOS DE CONTRASEÑA: DESACTIVADOS EN EL PROTOTIPO =====
-         Ahora entra cualquier contraseña (incluso vacía).
-         Para REACTIVARLOS:
-           1. Quita el comentario del <ul class="reglas"> en la plantilla de arriba.
-           2. Vuelve a poner  disabled  en el botón "Continuar" del formulario.
-           3. Quita el comentario de este bloque (las reglas salen de js/seguridad.js).
-
-      const lista = q(".reglas");
-
-      function revisar() {
-        if (!S) return;
-        const reglas = S.reglasContrasena(pass1.value, pass2.value);
-        lista.innerHTML = reglas
-          .map((r) => `<li class="${r.cumple ? "ok" : ""}">${r.texto}</li>`)
-          .join("");
-        botonClave.disabled = !reglas.every((r) => r.cumple);
-      }
-      pass1.addEventListener("input", revisar);
-      pass2.addEventListener("input", revisar);
-      revisar();
-      ===================================================================== */
+      ponerReglas(formClave, pass1, pass2);
 
       q("[data-ver]").addEventListener("click", () => {
         const tipo = pass1.type === "password" ? "text" : "password";
@@ -180,17 +208,89 @@
         pass2.type = tipo;
       });
 
-      /* ---- Paso 3: clave de recuperación ---- */
+      /* ---- Paso 3 (solo con configurar): contraseña de visitantes ---- */
+      const formVisit = q(".paso-visit");
+      const vis1 = q("#rgVis");
+      const vis2 = q("#rgVis2");
+      ponerReglas(formVisit, vis1, vis2, () => pass1.value);
+      q("[data-ver-vis]").addEventListener("click", () => {
+        const tipo = vis1.type === "password" ? "text" : "password";
+        vis1.type = tipo;
+        vis2.type = tipo;
+      });
+
+      /* ---- Paso 4: código de subida y creación ---- */
+      const formToken = q(".paso-token");
+      const campoToken = q("#rgToken");
+      const errorToken = q("[data-error-token]");
+      let claveVisitantes = null;
       let clave = "";
+
+      function mostrarRecuperacion(codigo) {
+        clave = codigo;
+        q("[data-codigo]").textContent = clave;
+        pass1.value = "";
+        pass2.value = "";
+        vis1.value = "";
+        vis2.value = "";
+        irAPaso("recuperacion");
+      }
+
+      async function crear() {
+        errorToken.textContent = "";
+        irAPaso("creando");
+        try {
+          const codigo = await configurar({ clave: pass1.value, claveVisitantes, token: campoToken.value.trim() });
+          campoToken.value = "";
+          mostrarRecuperacion(codigo);
+        } catch (err) {
+          irAPaso("token");
+          const pideToken = typeof Almacen !== "undefined" && Almacen.necesitaToken();   // Almacen es "const": no cuelga de window
+          q("[data-campo-token]").hidden = !pideToken;
+          errorToken.textContent = (err && err.message) || "No se pudo crear la galería. Inténtalo otra vez.";
+          campoToken.value = "";
+        }
+      }
+
+      function despuesDeContrasenas() {
+        if (typeof Almacen !== "undefined" && Almacen.necesitaToken()) {
+          q("[data-campo-token]").hidden = false;
+          errorToken.textContent = "";
+          irAPaso("token");
+          campoToken.focus();
+        } else {
+          crear();
+        }
+      }
+
+      formVisit.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (formVisit.querySelector("button[type=submit]").disabled) return;
+        claveVisitantes = vis1.value;
+        despuesDeContrasenas();
+      });
+      q("[data-omitir]").addEventListener("click", () => {
+        claveVisitantes = null;
+        despuesDeContrasenas();
+      });
+      formToken.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!q("[data-campo-token]").hidden && !campoToken.value.trim()) {
+          errorToken.textContent = "Pega el código de subida.";
+          return;
+        }
+        crear();
+      });
 
       formClave.addEventListener("submit", (e) => {
         e.preventDefault();
         if (botonClave.disabled) return;
-        clave = S.generarClaveRecuperacion();
-        q("[data-codigo]").textContent = clave;
-        pass1.value = "";                         // la contraseña no se guarda en el prototipo
-        pass2.value = "";
-        irAPaso("recuperacion");
+        if (configurar) {                          // modo GitHub: crear la galería de verdad
+          irAPaso("visit");
+          vis1.focus();
+          return;
+        }
+        mostrarRecuperacion(S.generarClaveRecuperacion());   // modo local: solo el recorrido
       });
 
       const botonCopiar = q("[data-copiar]");

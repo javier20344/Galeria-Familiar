@@ -384,7 +384,7 @@ body.revealed .memory {
   width: clamp(64px, 12vw, 112px);
   height: auto;
   pointer-events: none;
-  transform: rotate(var(--giro, 0deg));
+  transform: rotate(var(--giro, 0deg)) scale(var(--escala, 1));
   filter: drop-shadow(0 6px 8px rgba(100, 70, 40, .14));
 }
 .memory.der .adorno { left: auto; right: calc(100% + 56px); }
@@ -485,6 +485,9 @@ body.revealed .cielo { opacity: 1; }
 .regalo .paso { display: none; width: 100%; }
 .regalo[data-paso="caja"] .paso-caja,
 .regalo[data-paso="clave"] .paso-clave,
+.regalo[data-paso="visit"] .paso-visit,
+.regalo[data-paso="token"] .paso-token,
+.regalo[data-paso="creando"] .paso-creando,
 .regalo[data-paso="recuperacion"] .paso-recuperacion {
   display: flex;
   flex-direction: column;
@@ -1030,3 +1033,65 @@ body.invitado #openAdd,
 body.invitado #fab,
 body.invitado #pista,
 body.invitado .borrar { display: none !important; }
+
+
+/* ============ FLECHA HACIA "AGREGAR MEMORIA" ============ */
+.pill-wrap { position: relative; display: inline-flex; }
+.pista-boton {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--muted);
+  pointer-events: none;
+}
+.pista-boton[hidden] { display: none; }
+.pista-boton svg { width: 28px; height: 49px; transform: rotate(180deg); animation: senalarArriba 1.8s ease-in-out infinite; }
+.pista-boton span { font-family: var(--font-hand); font-size: 1.35rem; margin-top: 2px; }
+@keyframes senalarArriba { 0%, 100% { transform: rotate(180deg) translateY(0); } 50% { transform: rotate(180deg) translateY(6px); } }
+body.invitado .pill-wrap { display: none; }
+
+/* ---------- Globos (primera foto) ---------- */
+.globos { position: fixed; inset: 0; pointer-events: none; z-index: 9999; overflow: hidden; }
+.globo {
+  position: absolute; left: var(--x); bottom: -120px;
+  width: 46px; height: 58px; border-radius: 50% 50% 48% 48%;
+  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.55), transparent 38%), var(--c);
+  transform: scale(var(--s)); opacity: 0;
+  animation: globoSube var(--t) ease-in var(--d) forwards;
+}
+.globo::after { /* hilo */
+  content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 46px;
+  background: rgba(120,110,95,.45);
+}
+@keyframes globoSube {
+  0%   { transform: translate(0, 0) scale(var(--s)); opacity: 0; }
+  8%   { opacity: .95; }
+  50%  { transform: translate(var(--o), -60vh) scale(var(--s)); }
+  100% { transform: translate(calc(var(--o) * -0.6), -125vh) scale(var(--s)); opacity: .9; }
+}
+.globos-texto {
+  position: absolute; left: 0; right: 0; top: 42%; margin: 0; text-align: center;
+  font-family: var(--font-title); font-size: 1.6rem; color: var(--text);
+  text-shadow: 0 1px 8px rgba(255,255,255,.35);
+  opacity: 0; animation: globoTexto 4.5s ease .6s forwards;
+}
+@keyframes globoTexto { 0%{opacity:0;transform:translateY(10px)} 25%,70%{opacity:1;transform:none} 100%{opacity:0} }
+
+/* ---------- Nuevos pasos y ventanas de seguridad ---------- */
+.field-pass[hidden], #gateForm .field-pass[hidden] { display: none; }
+#openAjustes[hidden] { display: none; }
+body.invitado #openAjustes { display: none !important; }
+.paso-visit .btn-link, .paso-token .btn-link { align-self: center; margin-top: 8px; }
+.paso-visit .field-pass + .field-pass, .paso-token .field-pass { margin-top: 8px; }
+.paso-creando { text-align: center; }
+.gate-card .error { text-align: center; margin: 8px 0 0; }
+.gate-card .btn-link { display: block; margin: 10px auto 0; }
+.add-card .input + .input { margin-top: 8px; }
+.add-card .reglas { margin: 10px 0 4px; }
+#recDialog .actions, #ajustesDialog .actions { flex-wrap: wrap; }
+#recDialog [hidden], #ajustesDialog [hidden] { display: none; }
+img.sin-foto { opacity: .35; }

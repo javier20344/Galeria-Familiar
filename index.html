@@ -49,6 +49,12 @@
       <symbol id="i-spark" viewBox="0 0 24 24">
         <path d="M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z"/>
       </symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.400 15a1.700 1.700 0 0 0 .3 1.800l.1.100a2 2 0 1 1-2.800 2.800l-.1-.1a1.700 1.700 0 0 0-1.800-.3 1.700 1.700 0 0 0-1 1.500V21a2 2 0 1 1-4 0v-.1a1.700 1.700 0 0 0-1.100-1.500 1.700 1.700 0 0 0-1.800.3l-.1.1a2 2 0 1 1-2.800-2.800l.1-.1a1.700 1.700 0 0 0 .3-1.800 1.700 1.700 0 0 0-1.500-1H3a2 2 0 1 1 0-4h.1a1.700 1.700 0 0 0 1.500-1.100 1.700 1.700 0 0 0-.3-1.800l-.1-.1a2 2 0 1 1 2.800-2.800l.1.100a1.700 1.700 0 0 0 1.800.3H9a1.700 1.700 0 0 0 1-1.500V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 1 1.500 1.700 1.700 0 0 0 1.800-.3l.1-.1a2 2 0 1 1 2.800 2.800l-.1.100a1.700 1.700 0 0 0-.3 1.800V9a1.700 1.700 0 0 0 1.500 1H21a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"/>
+        </g>
+      </symbol>
       <symbol id="i-trash" viewBox="0 0 24 24">
         <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"/>
@@ -193,9 +199,9 @@
       <!-- ¿Quién entra? -->
       <div class="roles" role="group" aria-label="Tipo de acceso">
         <button type="button" id="rolInvitado" aria-pressed="true">Invitado</button>
-        <button type="button" id="rolDueno" aria-pressed="false">Dueño</button>
+        <button type="button" id="rolDueno" aria-pressed="false">Padres</button>
       </div>
-      <p class="muted" id="gateTexto">Ingresa la contraseña que te dio el dueño</p>
+      <p class="muted" id="gateTexto">Ingresa la contraseña que te dieron los padres</p>
 
       <div class="field-pass">
         <input id="gatePass" type="password" placeholder="Contraseña" aria-label="Contraseña" autocomplete="off">
@@ -204,7 +210,10 @@
         </button>
       </div>
 
+      <p class="error" id="gateError" role="alert"></p>
+
       <button type="submit" class="btn btn-rose">Entrar</button>
+      <button type="button" id="olvide" class="btn-link" hidden>Olvidé mi contraseña</button>
     </form>
   </section>
 
@@ -217,15 +226,30 @@
       </button>
 
       <div class="topbar-right">
+        <!-- Ajustes: solo padres, solo modo seguro (contraseña de visitantes, cerrar sesión) -->
+        <button type="button" id="openAjustes" class="pill" hidden>
+          <svg class="ico"><use href="#i-gear"/></svg>
+          <span>Ajustes</span>
+        </button>
         <!-- Candado decorativo: no hace nada (idea futura: revelar niño o niña) -->
         <button type="button" class="pill pill-secret" aria-disabled="true" tabindex="-1">
           <svg class="ico"><use href="#i-lock"/></svg>
           <span>Secreto disponible el xx/xx/xx</span>
         </button>
-        <button type="button" id="openAdd" class="pill pill-accent">
-          <svg class="ico"><use href="#i-plus"/></svg>
-          <span>Agregar memoria</span>
-        </button>
+        <span class="pill-wrap">
+          <button type="button" id="openAdd" class="pill pill-accent">
+            <svg class="ico"><use href="#i-plus"/></svg>
+            <span>Agregar memoria</span>
+          </button>
+          <!-- Flecha hacia este botón (solo cuando no hay fotos) -->
+          <span id="pistaBoton" class="pista-boton" aria-hidden="true" hidden>
+            <svg viewBox="0 0 40 70" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 4C30 12 32 36 24 58"/>
+              <path d="M14 48l10 11 9-13"/>
+            </svg>
+            <span>Aquí</span>
+          </span>
+        </span>
       </div>
     </header>
 
@@ -311,6 +335,55 @@
     </form>
   </dialog>
 
+  <!-- ===== OLVIDÉ MI CONTRASEÑA (padres) ===== -->
+  <dialog id="recDialog" class="dialog" aria-labelledby="recTitulo">
+    <form id="recForm" class="add-card" novalidate autocomplete="off">
+      <h3 id="recTitulo">Recuperar el acceso</h3>
+      <div data-rec="a">
+        <p class="muted">Escribe la clave de recuperación (24 símbolos) o la llave de emergencia de tu amigo secreto (52 símbolos).</p>
+        <input id="recClave" class="input" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="Clave de recuperación o llave de emergencia">
+      </div>
+      <div data-rec="b" hidden>
+        <p class="muted">Listo. Crea una contraseña nueva para los padres.</p>
+        <input id="recPass" class="input" type="password" autocomplete="new-password" placeholder="Contraseña nueva" aria-label="Contraseña nueva">
+        <input id="recPass2" class="input" type="password" autocomplete="new-password" placeholder="Repite la contraseña" aria-label="Repite la contraseña">
+        <ul class="reglas" id="recReglas" aria-live="polite"></ul>
+        <div id="recToken" hidden>
+          <label class="lbl" for="recTokenCampo">Código de subida</label>
+          <input id="recTokenCampo" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí el código">
+        </div>
+      </div>
+      <p class="error" id="recError" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="recCancelar" class="btn-link">Cancelar</button>
+        <button type="submit" id="recBoton" class="btn btn-accent">Continuar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== AJUSTES (padres) ===== -->
+  <dialog id="ajustesDialog" class="dialog" aria-labelledby="ajTitulo">
+    <form id="ajustesForm" class="add-card" novalidate autocomplete="off">
+      <h3 id="ajTitulo"><svg class="ico"><use href="#i-gear"/></svg> Ajustes</h3>
+      <p class="lbl">Contraseña de visitantes</p>
+      <p class="muted" id="ajVisEstado"></p>
+      <input id="ajPass" class="input" type="password" autocomplete="new-password" placeholder="Contraseña nueva para visitantes" aria-label="Contraseña de visitantes">
+      <input id="ajPass2" class="input" type="password" autocomplete="new-password" placeholder="Repite la contraseña" aria-label="Repite la contraseña de visitantes">
+      <ul class="reglas" id="ajReglas" aria-live="polite"></ul>
+      <div id="ajToken" hidden>
+        <label class="lbl" for="ajTokenCampo">Código de subida</label>
+        <input id="ajTokenCampo" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí el código">
+      </div>
+      <p class="error" id="ajError" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="ajQuitar" class="btn-link" hidden>Quitar contraseña</button>
+        <button type="button" id="ajSalir" class="btn-link">Cerrar sesión</button>
+        <button type="button" id="ajCerrar" class="btn-link">Cancelar</button>
+        <button type="submit" id="ajGuardar" class="btn btn-accent">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- ===== VISOR: foto ampliada ===== -->
   <dialog id="visor" class="visor" aria-label="Foto ampliada">
     <button type="button" id="cerrarVisor" class="visor-x" aria-label="Cerrar">&#10005;</button>
@@ -325,6 +398,7 @@
   <script src="js/storage.js"></script>
   <script src="js/fotos.js"></script>
   <script src="js/cielo.js"></script>
+  <script src="js/globos.js"></script>
 
   <!-- REGALO DE LA PRIMERA VEZ.
        Cuando los papás ya lo hayan visto, para DESACTIVARLO borra o comenta SOLO la

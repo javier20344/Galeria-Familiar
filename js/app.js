@@ -63,10 +63,13 @@ const ILUSTRACIONES = {
 const ADORNOS = ["osito", "patito", "conejito", "sonajero", "ovejita", "caballito", "elefante", "bloques"];
 
 /* ---------- Ajustes ---------- */
-// Cuando el bebé nazca, pon aquí su fecha: "AAAA-MM-DD". Con ella, "Mes 1" empieza el día
-// del nacimiento y las memorias anteriores quedan en "Antes de nacer".
-// Mientras sea null, el Mes 1 se cuenta desde la memoria más antigua que exista.
+// El embarazo es el "Año 0". Mientras FECHA_NACIMIENTO sea null, la primera foto queda en
+// "Año 0 · Mes 3" y los meses siguientes se cuentan desde ella (Mes 4, 5… hasta el 9).
+// Cuando el bebé nazca, pon aquí su fecha: "AAAA-MM-DD". Con ella, "Año 1 · Mes 1" empieza
+// ese día y las fotos anteriores se acomodan hacia atrás dentro del Año 0.
 const FECHA_NACIMIENTO = null;           // ejemplo: "2027-03-15"
+const MESES_EMBARAZO = 9;
+const MES_INICIAL = 3;                   // mes del embarazo en que cae la primera foto
 
 const MAX_NOTA = 280;                    // caracteres máximos de una nota
 
@@ -83,6 +86,28 @@ const MAX_NOTA = 280;                    // caracteres máximos de una nota
     - Se mantiene la misma buena calidad de foto en todos; no se baja por espacio.
   Mientras tanto: solo fotos reducidas a ~300-500 KB (sin videos ni GIF).
 */
+/* ---------- Fotos cifradas: se bajan y abren solo cuando están por verse ---------- */
+const FOTO_VACIA = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+const observadorFotos = "IntersectionObserver" in window
+  ? new IntersectionObserver((entradas) => {
+      entradas.forEach((e) => {
+        if (!e.isIntersecting) return;
+        observadorFotos.unobserve(e.target);
+        if (e.target._carga) e.target._carga();
+      });
+    }, { rootMargin: "600px 0px" })
+  : null;
+
+function observarFoto(img, m) {
+  img._carga = () => {
+    m.cargar().then(
+      (url) => { img.src = url; },
+      () => { img.alt = "No se pudo cargar esta foto"; img.classList.add("sin-foto"); }
+    );
+  };
+  if (observadorFotos) observadorFotos.observe(img); else img._carga();
+}
+
 function mostrarAviso(texto) {
   const aviso = document.getElementById("aviso");
   aviso.textContent = texto;
@@ -118,10 +143,22 @@ function mesesEntre(inicio, fecha) {
   return meses;
 }
 
-// En qué año y mes de vida cae una fecha
+// En qué año y mes cae una fecha. El embarazo es el "Año 0" (meses 1 a 9).
+// Sin FECHA_NACIMIENTO, la primera foto cuenta como "Año 0 · Mes 3" y de ahí en adelante
+// se cuenta mes a mes; al llegar al mes 10 empieza el Año 1.
 function posicion(referencia, fecha) {
-  const m = mesesEntre(referencia, fecha);
-  if (m < 0) return { grupo: "antes", titulo: "Antes de nacer", etiqueta: "Recuerdo" };
+  let m;                                              // meses de vida (negativo = antes de nacer)
+  if (FECHA_NACIMIENTO) {
+    m = mesesEntre(FECHA_NACIMIENTO, fecha);
+    if (m < 0) {
+      const mes = Math.max(1, MESES_EMBARAZO - mesesEntre(fecha, FECHA_NACIMIENTO));
+      return { grupo: "a0", titulo: "Año 0", etiqueta: "Mes " + mes };
+    }
+  } else {
+    const g = MES_INICIAL + mesesEntre(referencia, fecha);   // mes contando desde la concepción
+    if (g <= MESES_EMBARAZO) return { grupo: "a0", titulo: "Año 0", etiqueta: "Mes " + Math.max(1, g) };
+    m = g - (MESES_EMBARAZO + 1);
+  }
   const anio = Math.floor(m / 12) + 1;
   return { grupo: "a" + anio, titulo: "Año " + anio, etiqueta: "Mes " + ((m % 12) + 1) };
 }
@@ -136,16 +173,56 @@ function crearAnio(titulo) {
   return li;
 }
 
+/* ---------- Animalitos: cada memoria guarda el suyo ---------- */
+function hashTexto(t) {
+  let h = 0;
+  for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+// Animalito, inclinación y tamaño de una memoria. Si la memoria no lo trae guardado
+// (fotos anteriores), sale siempre el mismo a partir de su id, así nunca cambia de lugar.
+function adornoDe(m) {
+  const h = hashTexto(String(m.id));
+  const nombre = ADORNOS.includes(m.adorno) ? m.adorno : ADORNOS[h % ADORNOS.length];
+  let giro = Number(m.giro);
+  if (!isFinite(giro)) giro = (h % 2 ? 1 : -1) * (3 + ((h >> 3) % 9));
+  let escala = Number(m.escala);
+  if (!isFinite(escala)) escala = 0.85 + ((h >> 5) % 31) / 100;
+  return {
+    nombre,
+    giro: Math.max(-12, Math.min(12, giro)),
+    escala: Math.max(0.8, Math.min(1.2, escala))
+  };
+}
+
+// Para una memoria NUEVA: uno que no se haya usado en las últimas 5, con inclinación y tamaño al azar
+function elegirAdorno() {
+  const usados = memoriasActuales
+    .filter((m) => !m.ejemplo)
+    .slice()
+    .sort((a, b) => (a.creado || 0) - (b.creado || 0))
+    .map((m) => adornoDe(m).nombre);
+  const recientes = usados.slice(-5);
+  const libres = ADORNOS.filter((n) => !recientes.includes(n));
+  const nombre = libres[Math.floor(Math.random() * libres.length)];
+  const giro = (Math.random() < 0.5 ? -1 : 1) * (3 + Math.round(Math.random() * 8));
+  const escala = Math.round((0.85 + Math.random() * 0.3) * 100) / 100;
+  return { adorno: nombre, giro, escala };
+}
+
+let memoriasActuales = [];
+
 function crearMemoria(m, i, etiqueta) {
-  const adorno = ADORNOS[i % ADORNOS.length];
-  const giro = i % 2 === 0 ? 5 : -6;
+  const a = adornoDe(m);
   const li = document.createElement("li");
   li.className = "memory";
   li.style.setProperty("--i", i);
   li.dataset.id = m.id;
+  li.dataset.adorno = a.nombre;
   if (m.pendiente) li.classList.add("subiendo");
   li.innerHTML = `
-    <svg class="adorno" viewBox="0 0 100 100" aria-hidden="true" style="--giro:${giro}deg"><use href="#a-${adorno}"/></svg>
+    <svg class="adorno" viewBox="0 0 100 100" aria-hidden="true" style="--giro:${a.giro}deg;--escala:${a.escala}"><use href="#a-${a.nombre}"/></svg>
     <h4></h4>
     <time></time>
     <div class="bloque">
@@ -159,16 +236,17 @@ function crearMemoria(m, i, etiqueta) {
   hora.dateTime = m.fecha;
 
   const miniatura = li.querySelector(".thumb");
-  if (m.url) {                                   // foto real
+  if (m.url || m.cargar) {                       // foto real
     const img = new Image();
-    img.src = m.url;
+    if (m.url) img.src = m.url;
+    else { img.src = FOTO_VACIA; observarFoto(img, m); }
     img.alt = m.nota ? "Foto: " + m.nota : "Foto de la memoria";
     img.decoding = "async";
     img.loading = "lazy";                            // solo se carga lo que se está viendo
     // GitHub tarda un poco en publicar una foto nueva: si aún no carga, se reintenta unas veces
     let intentos = 0;
     img.addEventListener("error", () => {
-      if (m.url.startsWith("blob:") || intentos >= 6) return;
+      if (!m.url || m.url.startsWith("blob:") || intentos >= 6) return;
       intentos++;
       setTimeout(() => { img.src = m.url + (m.url.includes("?") ? "&" : "?") + "r=" + intentos; }, 4000);
     });
@@ -300,6 +378,7 @@ async function dibujarLinea(idNuevo) {
   const lista = document.getElementById("timeline");
   const memorias = await obtenerMemorias();
   memorias.sort((x, y) => x.fecha.localeCompare(y.fecha) || (x.creado || 0) - (y.creado || 0));
+  memoriasActuales = memorias;
 
   const referencia = FECHA_NACIMIENTO || (memorias[0] && memorias[0].fecha);
 
@@ -336,6 +415,7 @@ async function dibujarLinea(idNuevo) {
   const esInvitado = rol === "invitado";
   document.getElementById("vacio").hidden = !vacia;
   document.getElementById("pista").hidden = !vacia || esInvitado;   // el invitado no agrega fotos
+  document.getElementById("pistaBoton").hidden = !vacia || esInvitado;
   document.querySelector("#vacio h2").textContent = esInvitado ? "Pronto habrá recuerdos" : "Que empiece la magia";
   document.querySelector("#vacio p").textContent = esInvitado ? "aquí aparecerán las primeras fotos" : "agregando la primera foto";
   lista.classList.toggle("vacia", vacia);
@@ -365,10 +445,11 @@ function guardar(clave, valor) {
 
 // Para volver a ver la pantalla de entrada y el regalo (pruebas): agrega ?reiniciar a la dirección
 if (new URLSearchParams(location.search).has("reiniciar")) {
-  ["acceso", "tema", "regalo", "rol"].forEach((k) => {
+  ["acceso", "tema", "regalo", "rol", "globos"].forEach((k) => {
     try { localStorage.removeItem(k); } catch (e) { /* nada */ }
   });
   history.replaceState(null, "", location.pathname);
+  if (window.Seguridad) Seguridad.olvidarDelDispositivo();
 }
 
 /* ---------- Entrada ---------- */
@@ -377,23 +458,41 @@ const body = document.body;
 const gate = document.getElementById("gate");
 const gallery = document.getElementById("gallery");
 
-/* ---------- Quién entra: invitado (solo mira) o dueño (agrega y borra) ---------- */
-// PROTOTIPO: la contraseña todavía no se valida (cualquier texto entra, incluso vacío).
-// En la versión final, cada tipo de acceso abrirá la galería con su propia contraseña (ver js/seguridad.js).
-let rol = leer("rol") === "invitado" ? "invitado" : "dueno";   // en dispositivos que ya entraron antes: dueño
+/* ---------- Quién entra: invitado (solo mira) o padres (agregan y borran) ---------- */
+// En modo GitHub (SEGURO) las contraseñas son reales: abren la llave que descifra las fotos.
+// En modo local (pruebas en el propio dispositivo) cualquier texto entra.
+// (En el código, "dueno" es el acceso de los padres.)
+const SEGURO = Almacen.modo === "github";
+let rol = leer("rol") === "invitado" ? "invitado" : "dueno";   // en dispositivos que ya entraron antes: padres
 let rolElegido = "invitado";
+let llavesRemotas = null;          // contenido de data/llaves.json (null = la galería aún no se creó)
+let llavesListas = false;          // ya se consultó si existe
+
+const campoGate = document.getElementById("gatePass");
+const errorGate = document.getElementById("gateError");
+const botonOlvide = document.getElementById("olvide");
+const botonGate = document.querySelector("#gateForm button[type=submit]");
 
 function aplicarRol() {
   body.classList.toggle("invitado", rol === "invitado");
+  document.getElementById("openAjustes").hidden = !(SEGURO && rol !== "invitado");
 }
+
+function sinCrear() { return SEGURO && llavesListas && !llavesRemotas; }
 
 function elegirRol(nuevo) {
   rolElegido = nuevo;
   document.getElementById("rolInvitado").setAttribute("aria-pressed", String(nuevo === "invitado"));
   document.getElementById("rolDueno").setAttribute("aria-pressed", String(nuevo === "dueno"));
-  document.getElementById("gateTexto").textContent = nuevo === "invitado"
-    ? "Ingresa la contraseña que te dio el dueño"
-    : "Ingresa tu contraseña de dueño";
+  const crear = nuevo === "dueno" && sinCrear();
+  document.getElementById("gateTexto").textContent = crear
+    ? "Toca Entrar para abrir tu regalo"
+    : nuevo === "invitado"
+      ? "Ingresa la contraseña que te dieron los padres"
+      : "Ingresa tu contraseña de los padres";
+  document.querySelector("#gateForm .field-pass").hidden = crear;
+  botonOlvide.hidden = !(SEGURO && nuevo === "dueno" && llavesRemotas);
+  errorGate.textContent = "";
 }
 document.getElementById("rolInvitado").addEventListener("click", () => elegirRol("invitado"));
 document.getElementById("rolDueno").addEventListener("click", () => elegirRol("dueno"));
@@ -406,34 +505,283 @@ function mostrarGaleria() {
   gallery.setAttribute("aria-hidden", "false");
 }
 
-// Pantalla de contraseña simple (solo aparece si el regalo está desactivado). Sin validación.
 document.getElementById("togglePass").addEventListener("click", () => {
-  const campo = document.getElementById("gatePass");
-  campo.type = campo.type === "password" ? "text" : "password";
+  campoGate.type = campoGate.type === "password" ? "text" : "password";
 });
 
-document.getElementById("gateForm").addEventListener("submit", (e) => {
-  e.preventDefault();
-  rol = rolElegido;
-  guardar("rol", rol);
-  dibujarLinea();                               // redibuja con los permisos de este tipo de acceso
-  gate.classList.add("leaving");
+async function consultarLlaves() {
+  try {
+    llavesRemotas = await Almacen.leerLlaves();
+    llavesListas = true;
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
 
-  // El dueño que entra por primera vez ve el regalo (crear contraseña y clave de recuperación)
-  if (rol === "dueno" && window.Regalo && window.Regalo.debeMostrarse()) {
+// Entra a la galería con la llave ya abierta
+async function entrarConLlave(llave, nuevoRol) {
+  Almacen.usarLlave(llave);
+  rol = nuevoRol;
+  guardar("rol", rol);
+  await Seguridad.guardarEnDispositivo(llave, rol);
+  await Almacen.iniciar();
+  await dibujarLinea();
+  gate.classList.add("leaving");
+  setTimeout(mostrarGaleria, 500);
+  setTimeout(() => gate.remove(), 1100);
+}
+
+// Crea la galería: llave maestra, puertas, lista cifrada vacía. Devuelve la clave de recuperación.
+async function configurarTodo({ clave, claveVisitantes, token }) {
+  if (token) Almacen.guardarToken(token);
+  if (Almacen.necesitaToken()) throw new Error("Pega el código de subida para crear la galería.");
+  const r = await Seguridad.crearLlaves({ padres: clave, visitantes: claveVisitantes || null });
+  Almacen.usarLlave(r.maestra);
+  await Almacen.sembrar();
+  await Almacen.guardarLlaves(r.llaves);
+  llavesRemotas = r.llaves;
+  llavesListas = true;
+  await Seguridad.guardarEnDispositivo(r.maestra, "dueno");
+  rol = "dueno";
+  guardar("rol", "dueno");
+  return r.recuperacion;
+}
+
+document.getElementById("gateForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  errorGate.textContent = "";
+
+  /* ---- Modo local: sin contraseñas reales (pruebas) ---- */
+  if (!SEGURO) {
+    rol = rolElegido;
+    guardar("rol", rol);
+    dibujarLinea();
+    gate.classList.add("leaving");
+    // Padres: la primera vez ven el regalo (crear contraseña y clave de recuperación)
+    if (rol === "dueno" && window.Regalo && window.Regalo.debeMostrarse()) {
+      setTimeout(() => {
+        gate.remove();
+        window.Regalo.iniciar(() => { guardar("acceso", "1"); mostrarGaleria(); });
+      }, 500);
+      return;
+    }
+    guardar("acceso", "1");
+    setTimeout(mostrarGaleria, 500);
+    setTimeout(() => gate.remove(), 1100);
+    return;
+  }
+
+  /* ---- Modo seguro ---- */
+  if (!llavesListas && !(await consultarLlaves())) {
+    errorGate.textContent = "No hay conexión con la galería. Revisa tu internet e inténtalo otra vez.";
+    return;
+  }
+
+  if (!llavesRemotas) {                                  // todavía no se ha creado
+    if (rolElegido === "invitado") {
+      errorGate.textContent = "La galería todavía no está lista. Los padres deben crearla primero.";
+      return;
+    }
+    gate.classList.add("leaving");
     setTimeout(() => {
       gate.remove();
-      window.Regalo.iniciar(() => {
-        guardar("acceso", "1");
-        mostrarGaleria();
-      });
+      window.Regalo.iniciar(async () => { await dibujarLinea(); mostrarGaleria(); }, configurarTodo);
     }, 500);
     return;
   }
 
-  guardar("acceso", "1");                       // recuerda este dispositivo
-  setTimeout(mostrarGaleria, 500);
-  setTimeout(() => gate.remove(), 1100);
+  if (rolElegido === "invitado" && !llavesRemotas.visitantes) {
+    errorGate.textContent = "Los padres todavía no han creado la contraseña de visitantes. Pídeles que lo hagan.";
+    return;
+  }
+
+  botonGate.disabled = true;
+  botonGate.textContent = "Entrando…";
+  try {
+    const llave = rolElegido === "dueno"
+      ? await Seguridad.abrirPadres(llavesRemotas, campoGate.value)
+      : await Seguridad.abrirVisitantes(llavesRemotas, campoGate.value);
+    await entrarConLlave(llave, rolElegido);
+  } catch (err) {
+    errorGate.textContent = err.codigo === "clave"
+      ? "Contraseña incorrecta."
+      : "No se pudo entrar. Inténtalo otra vez.";
+    botonGate.disabled = false;
+    botonGate.textContent = "Entrar";
+    return;
+  }
+  botonGate.disabled = false;
+  botonGate.textContent = "Entrar";
+  campoGate.value = "";
+});
+
+/* ---------- Ventanas de contraseña (modo seguro) ---------- */
+function ponerReglas(lista, p1, p2, boton, distintaDe) {
+  const revisar = () => {
+    const reglas = Seguridad.reglasContrasena(p1.value, p2.value, distintaDe);
+    lista.innerHTML = reglas.map((r) => `<li class="${r.cumple ? "ok" : ""}">${r.texto}</li>`).join("");
+    if (boton) boton.disabled = !reglas.every((r) => r.cumple);
+    return reglas.every((r) => r.cumple);
+  };
+  p1.addEventListener("input", revisar);
+  p2.addEventListener("input", revisar);
+  revisar();
+  return revisar;
+}
+
+function cerrarAlTocarFuera(d) { d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }
+
+/* -- Olvidé mi contraseña: clave de recuperación o llave de emergencia -- */
+const recDialog = document.getElementById("recDialog");
+const recForm = document.getElementById("recForm");
+const recClave = document.getElementById("recClave");
+const recPass = document.getElementById("recPass");
+const recPass2 = document.getElementById("recPass2");
+const recBoton = document.getElementById("recBoton");
+const recError = document.getElementById("recError");
+const recToken = document.getElementById("recToken");
+const recTokenCampo = document.getElementById("recTokenCampo");
+let recLlave = null;
+const revisarRec = ponerReglas(document.getElementById("recReglas"), recPass, recPass2, null);
+
+function pasoRec(p) {
+  recDialog.querySelectorAll("[data-rec]").forEach((el) => { el.hidden = el.dataset.rec !== p; });
+  recBoton.textContent = p === "a" ? "Continuar" : "Guardar y entrar";
+  recError.textContent = "";
+}
+
+botonOlvide.addEventListener("click", () => {
+  recLlave = null;
+  recClave.value = recPass.value = recPass2.value = recTokenCampo.value = "";
+  recToken.hidden = !Almacen.necesitaToken();
+  revisarRec();
+  pasoRec("a");
+  recDialog.showModal();
+});
+document.getElementById("recCancelar").addEventListener("click", () => recDialog.close());
+cerrarAlTocarFuera(recDialog);
+
+recForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  recError.textContent = "";
+  recBoton.disabled = true;
+  const textoBoton = recBoton.textContent;
+  recBoton.textContent = "Un momento…";
+  try {
+    if (!recLlave) {                                     // paso A: abrir con la clave
+      recLlave = await Seguridad.abrirRecuperacion(llavesRemotas, recClave.value);
+      pasoRec("b");
+      recPass.focus();
+      return;
+    }
+    // paso B: contraseña nueva
+    if (!revisarRec()) { recError.textContent = "La contraseña nueva no cumple los requisitos."; return; }
+    if (Almacen.necesitaToken()) {
+      if (!recTokenCampo.value.trim()) { recError.textContent = "Pega el código de subida para guardar el cambio."; return; }
+      Almacen.guardarToken(recTokenCampo.value);
+    }
+    const nuevas = await Seguridad.cambiarPadres(llavesRemotas, recLlave, recPass.value);
+    await Almacen.guardarLlaves(nuevas);
+    llavesRemotas = nuevas;
+    recDialog.close();
+    await entrarConLlave(recLlave, "dueno");
+  } catch (err) {
+    recError.textContent = err.codigo === "clave" || err.codigo === "formato" || err.codigo === "sin-puerta"
+      ? (err.codigo === "sin-puerta" ? "Esta galería no tiene esa puerta." : err.message)
+      : (err.message || "No se pudo completar. Inténtalo otra vez.");
+    if (err.codigo === "token") { recToken.hidden = false; recTokenCampo.value = ""; }
+  } finally {
+    recBoton.disabled = false;
+    if (recBoton.textContent === "Un momento…") recBoton.textContent = recLlave ? "Guardar y entrar" : textoBoton;
+  }
+});
+
+/* -- Ajustes (solo padres): contraseña de visitantes y cerrar sesión -- */
+const ajDialog = document.getElementById("ajustesDialog");
+const ajForm = document.getElementById("ajustesForm");
+const ajPass = document.getElementById("ajPass");
+const ajPass2 = document.getElementById("ajPass2");
+const ajError = document.getElementById("ajError");
+const ajEstado = document.getElementById("ajVisEstado");
+const ajToken = document.getElementById("ajToken");
+const ajTokenCampo = document.getElementById("ajTokenCampo");
+const ajQuitar = document.getElementById("ajQuitar");
+const ajGuardar = document.getElementById("ajGuardar");
+const revisarAj = ponerReglas(document.getElementById("ajReglas"), ajPass, ajPass2, null);
+
+function estadoAjustes() {
+  const hay = !!(llavesRemotas && llavesRemotas.visitantes);
+  ajEstado.textContent = hay
+    ? "Hay una contraseña para visitantes. Puedes cambiarla o quitarla."
+    : "Todavía no hay contraseña para visitantes: nadie más puede entrar.";
+  ajQuitar.hidden = !hay;
+  ajGuardar.textContent = hay ? "Cambiar contraseña" : "Crear contraseña";
+}
+
+document.getElementById("openAjustes").addEventListener("click", async () => {
+  ajPass.value = ajPass2.value = ajTokenCampo.value = "";
+  ajError.textContent = "";
+  try { const l = await Almacen.leerLlaves(); if (l) llavesRemotas = l; } catch (e) { /* se usa lo que ya hay */ }
+  ajToken.hidden = !Almacen.necesitaToken();
+  revisarAj();
+  estadoAjustes();
+  ajDialog.showModal();
+});
+document.getElementById("ajCerrar").addEventListener("click", () => ajDialog.close());
+cerrarAlTocarFuera(ajDialog);
+
+async function guardarVisitantes(nueva) {
+  if (Almacen.necesitaToken()) {
+    if (!ajTokenCampo.value.trim()) throw new Error("Pega el código de subida para guardar el cambio.");
+    Almacen.guardarToken(ajTokenCampo.value);
+  }
+  const nuevas = await Seguridad.ponerVisitantes(llavesRemotas, Almacen.llaveMaestra(), nueva);
+  await Almacen.guardarLlaves(nuevas);
+  llavesRemotas = nuevas;
+}
+
+ajForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  ajError.textContent = "";
+  if (!revisarAj()) { ajError.textContent = "La contraseña no cumple los requisitos."; return; }
+  ajGuardar.disabled = true;
+  const texto = ajGuardar.textContent;
+  ajGuardar.textContent = "Guardando…";
+  try {
+    // no puede ser igual a la de los padres
+    let igual = false;
+    try { await Seguridad.abrirPadres(llavesRemotas, ajPass.value); igual = true; } catch (x) { /* distinta: bien */ }
+    if (igual) throw new Error("Debe ser distinta a la contraseña de los padres.");
+    await guardarVisitantes(ajPass.value);
+    ajDialog.close();
+    mostrarAviso("Contraseña de visitantes guardada.");
+    setTimeout(() => { const a = document.getElementById("aviso"); if (a.textContent.startsWith("Contraseña de visitantes")) a.hidden = true; }, 4000);
+  } catch (err) {
+    ajError.textContent = err.message || "No se pudo guardar.";
+    if (err.codigo === "token") ajToken.hidden = false;
+  } finally {
+    ajGuardar.disabled = false;
+    ajGuardar.textContent = texto;
+    estadoAjustes();
+  }
+});
+
+ajQuitar.addEventListener("click", async () => {
+  if (!confirm("¿Quitar la contraseña de visitantes? Nadie más podrá entrar hasta que crees otra.")) return;
+  ajError.textContent = "";
+  try {
+    await guardarVisitantes(null);
+    estadoAjustes();
+  } catch (err) {
+    ajError.textContent = err.message || "No se pudo quitar.";
+  }
+});
+
+document.getElementById("ajSalir").addEventListener("click", async () => {
+  await Seguridad.olvidarDelDispositivo();
+  ["acceso", "rol"].forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* nada */ } });
+  location.reload();
 });
 
 /* ---------- Cambiar tema (crema / oscuro) ---------- */
@@ -606,9 +954,11 @@ formulario.addEventListener("submit", async (e) => {
   botonGuardar.textContent = "Guardando…";
   try {
     const foto = await Fotos.reducir(archivo);
-    const id = await Almacen.agregar({ fecha: campoFecha.value, nota: campoNota.value.trim(), foto });
+    const esLaPrimera = memoriasActuales.length === 0 && !leer("globos");
+    const id = await Almacen.agregar({ fecha: campoFecha.value, nota: campoNota.value.trim(), foto, ...elegirAdorno() });
     dialogo.close();
     await dibujarLinea(id);
+    if (esLaPrimera && window.Globos) { guardar("globos", "1"); Globos.lanzar(); }   // momento memorable
   } catch (err) {
     actualizarToken();                           // si el token falló, vuelve a pedirlo
     if (Almacen.necesitaToken()) campoToken.value = "";
@@ -628,11 +978,35 @@ Almacen.alCambiar = async (err) => {
 };
 
 /* ---------- Inicio ---------- */
-Almacen.iniciar().then(() => dibujarLinea());
-
-if (leer("acceso") === "1") {
-  // Ya entró antes desde este dispositivo: directo a la galería
-  gate.remove();
-  mostrarGaleria();
+async function arrancarSeguro() {
+  // ¿Este dispositivo ya entró antes? Entonces tiene la llave guardada.
+  const guardado = await Seguridad.cargarDelDispositivo();
+  if (guardado && guardado.llave) {
+    Almacen.usarLlave(guardado.llave);
+    rol = guardado.rol === "invitado" ? "invitado" : "dueno";
+    try {
+      await Almacen.iniciar();
+      await dibujarLinea();
+      gate.remove();
+      mostrarGaleria();
+      return;
+    } catch (err) {
+      Almacen.usarLlave(null);
+      if (err.codigo === "llave") await Seguridad.olvidarDelDispositivo();   // la llave ya no sirve: pedir contraseña
+    }
+  }
+  await consultarLlaves();
+  elegirRol(rolElegido);
 }
-// Si no, queda la pantalla de acceso: invitado o dueño (el dueño ve el regalo la primera vez)
+
+if (SEGURO) {
+  arrancarSeguro();
+} else {
+  Almacen.iniciar().then(() => dibujarLinea());
+  if (leer("acceso") === "1") {
+    // Ya entró antes desde este dispositivo: directo a la galería
+    gate.remove();
+    mostrarGaleria();
+  }
+  // Si no, queda la pantalla de acceso: invitado o padres (los padres ven el regalo la primera vez)
+}

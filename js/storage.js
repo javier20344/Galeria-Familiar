@@ -6,7 +6,8 @@
 
      Almacen.iniciar()            -> prepara el almacén
      Almacen.listar()             -> [{ id, fecha, nota, url }]   (fecha: "AAAA-MM-DD")
-     Almacen.agregar({fecha, nota, foto})  -> id   (foto: Blob ya reducido)
+     Almacen.agregar({fecha, nota, foto, adorno, giro, escala})  -> id   (foto: Blob ya reducido;
+                                     adorno/giro/escala: el animalito de esa memoria, se guarda con ella)
      Almacen.eliminar(id)
      Almacen.puedeEliminar        -> true / false
      Almacen.modo                 -> "local" | "github"
@@ -25,16 +26,17 @@
                repositorio, así que se ven desde cualquier dispositivo.
 
    CÓMO SE GUARDA EN GITHUB
-     data/recuerdos.json        -> { "version": 1, "memorias": [ {id, fecha, nota, foto, creado} ] }
-     fotos/AAAA/<id>.webp|jpg   -> cada foto
+     data/llaves.json           -> la llave maestra "envuelta" por cada puerta (ver js/seguridad.js)
+     data/recuerdos.json        -> { "version": 2, "datos": "<lista cifrada>" }  (fecha, nota, adorno, etc. van DENTRO, cifrados)
+     fotos/<id>.enc             -> cada foto, cifrada (AES-256-GCM)
    - Ver la galería NO necesita token (el repositorio es público).
    - Subir o borrar SÍ: el token se pega una sola vez en el formulario y
      queda guardado solo en ese navegador (localStorage). NUNCA va en el código.
    - Token recomendado: "fine-grained", limitado a ESTE repositorio y con
      permiso "Contents: Read and write" únicamente.
 
-   IMPORTANTE: mientras el repositorio sea público, usar SOLO fotos de prueba.
-   Antes de fotos reales hay que cifrar (ver js/seguridad.js).
+   En modo GitHub todo se cifra en el navegador antes de subirse (js/seguridad.js).
+   Con modo local no hay cifrado ni contraseñas reales (es solo para probar).
    Si el repositorio se llena: una lista de repositorios y leer de todos
    (ver comentario en js/app.js).
    ===================================================== */
@@ -125,14 +127,14 @@ const Almacen = (function () {
       const lista = registros.map((r) => {
         const url = URL.createObjectURL(r.foto);
         urls.push(url);
-        return { id: r.id, fecha: r.fecha, nota: r.nota, creado: r.creado, url };
+        return { id: r.id, fecha: r.fecha, nota: r.nota, creado: r.creado, url, adorno: r.adorno, giro: r.giro, escala: r.escala };
       });
       setTimeout(() => anteriores.forEach((u) => URL.revokeObjectURL(u)), 2000);
       return lista;
     },
 
-    async agregar({ fecha, nota, foto }) {
-      const registro = { id: nuevoId(), fecha, nota: nota || "", foto, creado: Date.now() };
+    async agregar({ fecha, nota, foto, adorno, giro, escala }) {
+      const registro = { id: nuevoId(), fecha, nota: nota || "", foto, creado: Date.now(), adorno, giro, escala };
       if (bd) {
         const tx = bd.transaction(TIENDA, "readwrite");
         tx.objectStore(TIENDA).put(registro);
@@ -239,58 +241,74 @@ const Almacen = (function () {
     return lista.filter((m) => m && m.id && m.fecha && m.foto);
   }
 
-  // Lectura pública (sin token obligatorio): siempre trae lo más reciente
-  async function leerLista() {
-    const ruta = API + RUTA_JSON + "?ref=" + encodeURIComponent(GITHUB.rama);
-    const intentos = [true, false];                       // primero con token (más cupo), luego sin él
-    for (const conToken of intentos) {
+  /* ---- Cifrado: la llave maestra vive solo en la memoria de la página ---- */
+  let maestra = null;
+
+  function exigirLlave() {
+    if (!maestra) throw error("La galería está bloqueada.", "llave");
+    return maestra;
+  }
+
+  // Convierte el archivo recuerdos.json (cifrado) en la lista de memorias
+  async function abrirLista(datos) {
+    if (!datos || datos.version !== 2 || !datos.datos) return [];     // formato viejo o vacío
+    const k = exigirLlave();
+    let txt;
+    try { txt = await Seguridad.descifrarTexto(k, datos.datos); }
+    catch (e) { throw error("La llave no abre esta galería.", "llave"); }
+    let plano = {};
+    try { plano = JSON.parse(txt); } catch (e) { plano = {}; }
+    return normalizar(plano);
+  }
+
+  async function cerrarLista(memorias) {
+    const k = exigirLlave();
+    const datos = await Seguridad.cifrarTexto(k, JSON.stringify({ memorias }));
+    return JSON.stringify({ version: 2, datos }) + "\n";
+  }
+
+  // Lectura pública de un archivo JSON (sin token obligatorio). null si no existe.
+  async function leerJSON(ruta) {
+    const url = API + ruta + "?ref=" + encodeURIComponent(GITHUB.rama);
+    for (const conToken of [true, false]) {                 // primero con token (más cupo), luego sin él
       if (conToken && !leerToken()) continue;
       let r;
       try {
-        r = await fetch(ruta, {
-          cache: "no-store",
-          headers: cabeceras(conToken, { "Accept": "application/vnd.github.raw+json" })
-        });
+        r = await fetch(url, { cache: "no-store", headers: cabeceras(conToken, { "Accept": "application/vnd.github.raw+json" }) });
       } catch (e) { break; }
-      if (r.status === 404) return [];                    // aún no hay recuerdos
-      if (r.status === 401 && conToken) continue;         // token malo: reintentar sin él
-      if (r.ok) return normalizar(await r.json());
+      if (r.status === 404) return null;
+      if (r.status === 401 && conToken) continue;           // token malo: reintentar sin él
+      if (r.ok) return await r.json();
       break;
     }
-    // Plan B: el archivo publicado junto con la página
-    try {
-      const r = await fetch(RUTA_JSON, { cache: "no-store" });
-      if (r.status === 404) return [];
-      if (r.ok) return normalizar(await r.json());
+    try {                                                   // Plan B: archivo publicado junto con la página
+      const r = await fetch(ruta, { cache: "no-store" });
+      if (r.status === 404) return null;
+      if (r.ok) return await r.json();
     } catch (e) { /* nada */ }
     throw error("No se pudo leer la galería.", "lectura");
   }
 
+  async function leerLista() { return abrirLista(await leerJSON(RUTA_JSON)); }
+
   // Lectura para escribir: necesita el "sha" actual del archivo
-  async function leerListaConSha() {
-    const r = await llamar(API + RUTA_JSON + "?ref=" + encodeURIComponent(GITHUB.rama), {
-      cache: "no-store",
-      headers: cabeceras(true)
-    });
+  async function leerConSha(ruta) {
+    const r = await llamar(API + ruta + "?ref=" + encodeURIComponent(GITHUB.rama), { cache: "no-store", headers: cabeceras(true) });
     if (r.status === 404) {
       if (!leerToken()) throw errorEscritura(r);
-      return { memorias: [], sha: undefined };
+      return { datos: null, sha: undefined };
     }
     if (!r.ok) throw errorEscritura(r);
     const d = await r.json();
-    let datos = {};
-    try { datos = JSON.parse(base64ATexto(d.content || "")); } catch (e) { datos = {}; }
-    return { memorias: normalizar(datos), sha: d.sha };
+    let datos = null;
+    try { datos = JSON.parse(base64ATexto(d.content || "")); } catch (e) { datos = null; }
+    return { datos, sha: d.sha };
   }
 
-  async function escribirLista(memorias, sha, mensaje) {
-    const cuerpo = {
-      message: mensaje,
-      content: textoABase64(JSON.stringify({ version: 1, memorias }, null, 2) + "\n"),
-      branch: GITHUB.rama
-    };
+  async function escribirArchivo(ruta, textoJSON, sha, mensaje) {
+    const cuerpo = { message: mensaje, content: textoABase64(textoJSON), branch: GITHUB.rama };
     if (sha) cuerpo.sha = sha;
-    const r = await llamar(API + RUTA_JSON, {
+    const r = await llamar(API + ruta, {
       method: "PUT",
       headers: cabeceras(true, { "Content-Type": "application/json" }),
       body: JSON.stringify(cuerpo)
@@ -300,19 +318,18 @@ const Almacen = (function () {
 
   // Cambia la lista con reintentos si alguien más guardó al mismo tiempo
   async function modificarLista(cambiar, mensaje) {
-    let ultimo;
     for (let i = 0; i < 4; i++) {
-      const { memorias, sha } = await leerListaConSha();
+      const { datos, sha } = await leerConSha(RUTA_JSON);
+      const memorias = await abrirLista(datos);
       try {
-        await escribirLista(cambiar(memorias), sha, mensaje);
+        await escribirArchivo(RUTA_JSON, await cerrarLista(cambiar(memorias)), sha, mensaje);
         return;
       } catch (e) {
         if (e.codigo !== "conflicto") throw e;
-        ultimo = e;
         await new Promise((ok) => setTimeout(ok, 400 * (i + 1)));
       }
     }
-    throw error("No se pudo guardar porque hubo muchos cambios a la vez. Inténtalo otra vez.", "conflicto") || ultimo;
+    throw error("No se pudo guardar porque hubo muchos cambios a la vez. Inténtalo otra vez.", "conflicto");
   }
 
   async function borrarArchivo(ruta) {
@@ -328,19 +345,16 @@ const Almacen = (function () {
     } catch (e) { /* mejor esfuerzo: si queda un archivo suelto no pasa nada */ }
   }
 
-  async function subir(id, fecha, nota, foto) {
-    const ext = foto.type === "image/webp" ? "webp" : "jpg";
-    const ruta = "fotos/" + fecha.slice(0, 4) + "/" + id + "." + ext;
+  async function subir(id, fecha, nota, foto, extra) {
+    const k = exigirLlave();
+    const ruta = "fotos/" + id + ".enc";
+    const cifrada = await Seguridad.cifrarBytes(k, new Uint8Array(await foto.arrayBuffer()));
 
-    // 1) la foto
+    // 1) la foto (cifrada)
     const r = await llamar(API + ruta, {
       method: "PUT",
       headers: cabeceras(true, { "Content-Type": "application/json" }),
-      body: JSON.stringify({
-        message: "Agregar foto",
-        content: await blobABase64(foto),
-        branch: GITHUB.rama
-      })
+      body: JSON.stringify({ message: "Agregar foto", content: Seguridad.aB64(cifrada), branch: GITHUB.rama })
     });
     if (!r.ok) {
       const e = errorEscritura(r);
@@ -351,13 +365,40 @@ const Almacen = (function () {
     // 2) la lista (si falla, se intenta quitar la foto para no dejarla huérfana)
     try {
       await modificarLista((memorias) => {
-        memorias.push({ id, fecha, nota, foto: ruta, creado: Date.now() });
+        memorias.push({ id, fecha, nota, foto: ruta, tipo: foto.type || "image/webp", creado: Date.now(), adorno: extra.adorno, giro: extra.giro, escala: extra.escala });
         return memorias;
       }, "Agregar memoria");
     } catch (e) {
       await borrarArchivo(ruta);
       throw e;
     }
+  }
+
+  // Baja una foto cifrada, la abre y devuelve una dirección temporal para mostrarla
+  const cacheFotos = new Map();     // id -> Promise<url>
+  function cargarFoto(m) {
+    if (fotosLocales.has(m.id)) return Promise.resolve(fotosLocales.get(m.id));
+    if (cacheFotos.has(m.id)) return cacheFotos.get(m.id);
+    const k = exigirLlave();
+    const url = RAW + m.foto.split("/").map(encodeURIComponent).join("/");
+    const p = (async () => {
+      let ultimo;
+      for (let i = 0; i < 7; i++) {
+        try {
+          const r = await fetch(url, { cache: "no-store" });
+          if (r.ok) {
+            const claro = await Seguridad.descifrarBytes(k, new Uint8Array(await r.arrayBuffer()));
+            return URL.createObjectURL(new Blob([claro], { type: m.tipo || "image/webp" }));
+          }
+          ultimo = error("Foto no disponible todavía.", "foto");
+        } catch (e) { ultimo = e; if (e.codigo === "llave") break; }
+        await new Promise((ok) => setTimeout(ok, 4000));
+      }
+      throw ultimo || error("No se pudo cargar la foto.", "foto");
+    })();
+    cacheFotos.set(m.id, p);
+    p.catch(() => cacheFotos.delete(m.id));
+    return p;
   }
 
   const remoto = {
@@ -369,33 +410,39 @@ const Almacen = (function () {
       try {
         lista = await leerLista();
       } catch (e) {
+        if (e.codigo === "llave") throw e;      // la página decide: pedir contraseña de nuevo
         api.errorLectura = true;
       }
       const ids = new Set(lista.map((m) => m.id));
       const enSubida = pendientes.filter((p) => !ids.has(p.id)).map((p) => ({
-        id: p.id, fecha: p.fecha, nota: p.nota, creado: p.creado, url: p.url, pendiente: true
+        id: p.id, fecha: p.fecha, nota: p.nota, creado: p.creado, url: p.url, pendiente: true,
+        adorno: p.adorno, giro: p.giro, escala: p.escala
       }));
       return enSubida.concat(lista.map((m) => ({
         id: m.id,
         fecha: m.fecha,
         nota: m.nota || "",
         creado: m.creado || 0,
-        url: fotosLocales.get(m.id) || RAW + m.foto.split("/").map(encodeURIComponent).join("/")
+        adorno: m.adorno, giro: m.giro, escala: m.escala,
+        url: fotosLocales.get(m.id) || null,
+        cargar: () => cargarFoto(m)
       })));
     },
 
     // Devuelve el id AL INSTANTE: la foto se ve enseguida (copia local) y se sube por detrás.
     // Al terminar, o si falla, se llama a Almacen.alCambiar(error | null).
-    async agregar({ fecha, nota, foto }) {
+    async agregar({ fecha, nota, foto, adorno, giro, escala }) {
       if (!leerToken()) throw error("Pega el token de GitHub para poder subir fotos.", "token");
+      exigirLlave();
 
       const id = nuevoId();
       const url = URL.createObjectURL(foto);
       fotosLocales.set(id, url);
-      pendientes.push({ id, fecha, nota: nota || "", creado: Date.now(), url });
+      const extra = { adorno, giro, escala };
+      pendientes.push({ id, fecha, nota: nota || "", creado: Date.now(), url, adorno, giro, escala });
       window.addEventListener("beforeunload", avisarAntesDeSalir);
 
-      subir(id, fecha, nota || "", foto).then(
+      subir(id, fecha, nota || "", foto, extra).then(
         () => { terminarPendiente(id); if (api.alCambiar) api.alCambiar(null); },
         (e) => {
           terminarPendiente(id);
@@ -417,8 +464,34 @@ const Almacen = (function () {
       if (ruta) await borrarArchivo(ruta);
       const u = fotosLocales.get(id);
       if (u) { URL.revokeObjectURL(u); fotosLocales.delete(id); }
+      cacheFotos.delete(id);
     }
   };
+
+  /* ---- Llaves y puesta en marcha (solo modo GitHub) ---- */
+  const RUTA_LLAVES = "data/llaves.json";
+
+  async function leerLlaves() { return modoGithub ? await leerJSON(RUTA_LLAVES) : null; }
+
+  async function guardarLlaves(llaves) {
+    for (let i = 0; i < 4; i++) {
+      const { sha } = await leerConSha(RUTA_LLAVES);
+      try {
+        await escribirArchivo(RUTA_LLAVES, JSON.stringify(llaves, null, 2) + "\n", sha, "Actualizar llaves");
+        return;
+      } catch (e) {
+        if (e.codigo !== "conflicto") throw e;
+        await new Promise((ok) => setTimeout(ok, 400 * (i + 1)));
+      }
+    }
+    throw error("No se pudieron guardar las llaves. Inténtalo otra vez.", "conflicto");
+  }
+
+  // Crea la lista cifrada vacía (reemplaza cualquier lista vieja)
+  async function sembrar() {
+    const { sha } = await leerConSha(RUTA_JSON);
+    await escribirArchivo(RUTA_JSON, await cerrarLista([]), sha, "Crear galería");
+  }
 
   /* ===================================================
      API PÚBLICA
@@ -429,6 +502,13 @@ const Almacen = (function () {
   api.listar = () => motor.listar();
   api.agregar = (datos) => motor.agregar(datos);
   api.eliminar = (id) => motor.eliminar(id);
+
+  // Cifrado (solo tiene efecto en modo GitHub)
+  api.usarLlave = (k) => { maestra = k; };
+  api.llaveMaestra = () => maestra;
+  api.leerLlaves = leerLlaves;
+  api.guardarLlaves = guardarLlaves;
+  api.sembrar = sembrar;
 
   api.tieneToken = () => !!leerToken();
   api.necesitaToken = () => modoGithub && !leerToken();
