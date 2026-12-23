@@ -43,7 +43,7 @@
 
 // ---- CONFIGURACIÓN (completar al publicar) ----
 // Ejemplo: { dueno: "mi-usuario", repo: "Regalo", rama: "main" }
-const GITHUB = { dueno: "", repo: "", rama: "main" };
+const GITHUB = {dueno:"javier20344", repo:"Galeria-Familiar", rama:"main"};
 
 const Almacen = (function () {
   "use strict";
