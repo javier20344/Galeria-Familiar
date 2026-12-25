@@ -10,7 +10,11 @@
     "iv": "6EiN8ynL/j3x/H7Z",
     "llave": "f3Y5rTzNygSzNIcLPLrwUUTIuDQ+RwuuZ2rdl5IhIkrHiQHBuN9zY3d1zMdIKsfY"
   },
-  "visitantes": null,
+  "visitantes": {
+    "sal": "p6nLWcTNpgP6pvQ3awXDNA==",
+    "iv": "OktdzDiqpyoN9UvC",
+    "llave": "y+JCM6Lw5OIpEZOMWWgO6HE+zueFMRe+pOEX0UomioMbluKJCL3OWF1ktz7LTadJ"
+  },
   "recuperacion": {
     "sal": "pCH2L9bolee5S0Rd1RQggA==",
     "iv": "zMkU69YB1gQtTf6E",
