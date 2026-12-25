@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "kdf": {
+    "nombre": "PBKDF2",
+    "hash": "SHA-256",
+    "iteraciones": 600000
+  },
+  "padres": {
+    "sal": "0om8OozxsK7jkQBY/xQiSA==",
+    "iv": "6EiN8ynL/j3x/H7Z",
+    "llave": "f3Y5rTzNygSzNIcLPLrwUUTIuDQ+RwuuZ2rdl5IhIkrHiQHBuN9zY3d1zMdIKsfY"
+  },
+  "visitantes": null,
+  "recuperacion": {
+    "sal": "pCH2L9bolee5S0Rd1RQggA==",
+    "iv": "zMkU69YB1gQtTf6E",
+    "llave": "aiNaDqsI+/TDRM+mb0xF/7Mvm2jhV6cvL9tiO8m0Uj0k2XOIumoj9E8P5wN0wl6l"
+  },
+  "admin": {
+    "x": "3cct8ssiW6Qua9FlwCXA76amcG6wdxIR2qZl0EMev3s",
+    "y": "AcqXXDd2sOr89OH_uJ4eCu8tU9KTVn6AyUso7g8Pzzw",
+    "iv": "KcLRtm9bCwBfl1+5",
+    "llave": "PHqTpq0g+mbf+mlQAlKImNSgcKLr7YxEeuKavbkdk81uUlSiWRNyjZQ4ZH96JWka"
+  }
+}
